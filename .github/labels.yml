@@ -1,0 +1,21 @@
+- { name: "type:feature",      color: "a2eeef", description: "새 기능" }
+- { name: "type:bug",          color: "d73a4a", description: "동작이 설계와 다르다" }
+- { name: "type:refactor",     color: "c5def5", description: "동작을 바꾸지 않는 구조 변경" }
+- { name: "type:docs",         color: "0075ca", description: "design · ADR · plan 문서" }
+- { name: "type:test",         color: "bfd4f2", description: "테스트 추가 · 보강" }
+- { name: "type:chore",        color: "cfd3d7", description: "빌드 · 배포 · 설정" }
+- { name: "area:platform",     color: "5319e7", description: "platform/api-gateway · config-server · discovery-server" }
+- { name: "area:user",     color: "1d76db", description: "services/user-service" }
+- { name: "area:account",  color: "0e8a16", description: "services/account-service" }
+- { name: "area:order",    color: "fbca04", description: "services/order-service" }
+- { name: "area:engine",   color: "d93f0b", description: "services/engine-service" }
+- { name: "area:stock",    color: "f9d0c4", description: "services/stock-service" }
+- { name: "area:bot",      color: "bfdadc", description: "services/bot-service" }
+- { name: "area:libs",         color: "006b75", description: "libs/kernel · shared · contracts, build-logic" }
+- { name: "area:infra",        color: "6a737d", description: "infra · deploy · Jenkins · 홈서버" }
+- { name: "invariant",         color: "b60205", description: "정합성 불변식에 닿는다" }
+- { name: "contract",          color: "e99695", description: "이벤트 계약 · 토픽 · 서비스 간 API 변경" }
+- { name: "security",          color: "ee0701", description: "인증 · 시크릿 · 키 노출" }
+- { name: "needs-design",      color: "d4c5f9", description: "코드보다 문서 결정이 먼저다" }
+- { name: "blocked",           color: "000000", description: "선행 작업 · 외부 요인에 막혀 있다" }
+- { name: "verify",            color: "c2e0c6", description: "홈서버에서 사람이 실행해 확인하는 일" }

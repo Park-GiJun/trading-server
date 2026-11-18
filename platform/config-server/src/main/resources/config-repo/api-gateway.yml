@@ -1,0 +1,26 @@
+# 라우트 경로는 잠정이다. F001 의 진입점 API 표가 정해지면 맞춘다.
+server:
+  port: ${SERVER_PORT:19500}
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/users/**,/api/auth/**
+            - id: account-service
+              uri: lb://account-service
+              predicates:
+                - Path=/api/accounts/**
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
+            - id: stock-service
+              uri: lb://stock-service
+              predicates:
+                - Path=/api/stocks/**

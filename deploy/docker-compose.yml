@@ -1,0 +1,200 @@
+# trading-server 홈서버 배포. Jenkins 잡 trading-server 가 build · up 한다 (Jenkinsfile).
+#
+# 실행: docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
+# 호스트에 포트를 여는 것은 gateway 뿐이다 (127.0.0.1:19500). 콘솔은 아직 없다.
+# 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
+# 기동 순서: config-server · discovery-server 가 healthy 가 된 뒤 gateway 와 서비스가 뜬다.
+#   서비스는 Config Server 에서 설정을 받지 못하면 부팅에 실패하고 restart 정책으로 다시 뜬다.
+# trace 는 lab-server 가 소유한 lab-otlp 네트워크의 Alloy 로 보낸다. 로그는 stdout JSON 이다.
+name: trading
+
+x-service-env: &service-env
+  CONFIG_SERVER_URL: http://config-server:19504
+  EUREKA_URL: http://discovery-server:19502/eureka/
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  DB_USERNAME: ${DB_USERNAME:?DB_USERNAME 이 필요하다}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 가 필요하다}
+  OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+
+x-platform-ready: &platform-ready
+  config-server:
+    condition: service_healthy
+  discovery-server:
+    condition: service_healthy
+
+services:
+  config-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: platform:config-server
+        APP: config-server
+    image: trading-config-server
+    container_name: trading-config-server
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [trading-net]
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/19504 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  discovery-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: platform:discovery-server
+        APP: discovery-server
+    image: trading-discovery-server
+    container_name: trading-discovery-server
+    restart: unless-stopped
+    mem_limit: 384m
+    networks: [trading-net]
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/19502 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: platform:api-gateway
+        APP: api-gateway
+    image: trading-api-gateway
+    container_name: trading-api-gateway
+    restart: unless-stopped
+    mem_limit: 384m
+    networks: [trading-net, lab-otlp]
+    depends_on: *platform-ready
+    ports:
+      - "127.0.0.1:19500:19500"
+    environment:
+      CONFIG_SERVER_URL: http://config-server:19504
+      EUREKA_URL: http://discovery-server:19502/eureka/
+      OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+
+  user-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:user-service
+        APP: user-service
+    image: trading-user-service
+    container_name: trading-user-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      USER_DB: ${USER_DB:?USER_DB 가 필요하다}
+
+  account-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:account-service
+        APP: account-service
+    image: trading-account-service
+    container_name: trading-account-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      ACCOUNT_DB: ${ACCOUNT_DB:?ACCOUNT_DB 가 필요하다}
+
+  order-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:order-service
+        APP: order-service
+    image: trading-order-service
+    container_name: trading-order-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      ORDER_DB: ${ORDER_DB:?ORDER_DB 가 필요하다}
+
+  engine-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:engine-service
+        APP: engine-service
+    image: trading-engine-service
+    container_name: trading-engine-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      ENGINE_DB: ${ENGINE_DB:?ENGINE_DB 가 필요하다}
+
+  stock-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:stock-service
+        APP: stock-service
+    image: trading-stock-service
+    container_name: trading-stock-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      STOCK_DB: ${STOCK_DB:?STOCK_DB 가 필요하다}
+
+  bot-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        MODULE: services:bot-service
+        APP: bot-service
+    image: trading-bot-service
+    container_name: trading-bot-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [trading-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+
+networks:
+  trading-net:
+    name: trading-net
+  infra-net:
+    name: infra-net
+    external: true
+  lab-otlp:
+    name: lab-otlp
+    external: true

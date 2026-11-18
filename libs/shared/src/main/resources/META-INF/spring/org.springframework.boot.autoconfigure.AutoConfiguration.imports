@@ -1,0 +1,3 @@
+com.gijun.trading.shared.infrastructure.persistence.TradingPersistenceAutoConfiguration
+com.gijun.trading.shared.infrastructure.kafka.TradingKafkaAutoConfiguration
+com.gijun.trading.shared.web.TradingWebAutoConfiguration

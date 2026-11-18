@@ -1,0 +1,23 @@
+# Eureka 서버. Config Server 를 쓰지 않고 이 파일만 읽는다 (기동 순서의 맨 앞이라 다른 서버에 기대지 않는다).
+server:
+  port: ${SERVER_PORT:19502}
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://localhost:${server.port}/eureka/
+  server:
+    # 서버 한 대라 복제 대상이 없다. 인스턴스가 적어 자기 보호 모드가 죽은 인스턴스를 붙잡아 두므로 끈다.
+    enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,6 @@
+# 나머지 설정은 Config Server 가 준다 (platform/config-server 의 config-repo/user-service.yml · application.yml).
+spring:
+  application:
+    name: user-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL}

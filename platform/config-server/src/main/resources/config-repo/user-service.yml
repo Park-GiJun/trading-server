@@ -1,0 +1,13 @@
+server:
+  port: ${SERVER_PORT:19510}
+
+spring:
+  kafka:
+    consumer:
+      group-id: ${KAFKA_GROUP_USER:user-service}
+
+trading:
+  db:
+    url: r2dbc:postgresql://${USER_DB}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

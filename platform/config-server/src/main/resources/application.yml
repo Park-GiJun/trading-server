@@ -1,0 +1,21 @@
+# Config Server. 설정 저장소는 이 모듈의 classpath:/config-repo 다 (native). 설정을 바꾸면 이 서버를 다시 배포한다.
+# 시크릿은 저장소에 두지 않는다. config-repo 의 값은 env 자리표시자이고 각 서비스가 자기 env 로 푼다.
+server:
+  port: ${SERVER_PORT:19504}
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config-repo
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,13 @@
+server:
+  port: ${SERVER_PORT:19514}
+
+spring:
+  kafka:
+    consumer:
+      group-id: ${KAFKA_GROUP_ORDER:order-service}
+
+trading:
+  db:
+    url: r2dbc:postgresql://${ORDER_DB}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

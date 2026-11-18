@@ -1,0 +1,55 @@
+# trading-server
+
+모의 주식 거래 MSA. 계좌 · 주문 · 체결 · 시세를 내 서비스가 소유하고, 시장 참여자를 흉내 내는 봇이 주문을 낸다. 학습 · 포트폴리오 프로젝트다. 실제 증권사에 주문을 보내지 않는다.
+
+> **상태: 골격만 있다.** 도메인 코드와 도메인 설계(F001)는 아직 없다. 진행 상황은 [docs/plan/M0-bootstrap.md](docs/plan/M0-bootstrap.md).
+
+## 구성 (잠정)
+
+| 모듈 | 포트 | DB | 역할 |
+|---|---|---|---|
+| `api-gateway` | 19500 | - | 진입점. JWT 검증, `X-User-*` 헤더 주입, `lb://` 라우팅 |
+| `discovery-server` | 19502 | - | Eureka 서버. 서비스가 이름으로 서로를 찾는다 |
+| `config-server` | 19504 | - | Config Server(native). 설정 저장소는 이 모듈의 `config-repo/` |
+| `user-service` | 19510 | `trading_user` | 회원, 로그인, 토큰 발급 |
+| `account-service` | 19512 | `trading_account` | 계좌, 현금 잔고, 보유 종목, 주문 대금 묶기 |
+| `order-service` | 19514 | `trading_order` | 주문 접수 · 검증, 주문 상태 |
+| `engine-service` | 19516 | `trading_engine` | 매칭 엔진. 종목별 호가창, 체결 |
+| `stock-service` | 19518 | `trading_stock` | 종목 마스터, 체결에서 만든 현재가 · 호가 · 캔들 |
+| `bot-service` | 19520 | - | 시장 참여자 봇. gateway API로 주문한다 |
+
+플랫폼 모듈은 `platform/`, 나머지는 `services/` 아래에 있다.
+
+## 스택
+
+Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · Kafka(`spring-kafka`) · Micrometer Tracing(OTel)
+
+골격(`build-logic` · `libs` · 배포 구성)은 `reserve-server`에서 승계했다 ([ADR-0001](docs/adr/0001-inherit-reserve-server-skeleton.md)). 디스커버리와 Config Server는 이 저장소에서 더했다 ([ADR-0002](docs/adr/0002-discovery-and-config-server.md)).
+
+## 빌드 · 실행
+
+```
+./gradlew build
+```
+
+띄우는 순서는 `config-server`(19504) · `discovery-server`(19502) → gateway · 서비스다.
+
+| env | 누가 쓰나 | 내용 |
+|---|---|---|
+| `CONFIG_SERVER_URL` | gateway · 모든 서비스 | 예: `http://localhost:19504` |
+| `EUREKA_URL` | gateway · 모든 서비스 | 예: `http://localhost:19502/eureka/` |
+| `OTLP_TRACING_ENDPOINT` | gateway · 모든 서비스 | trace 수집 주소 |
+| `KAFKA_BOOTSTRAP_SERVERS` | `bot`을 뺀 서비스 | Kafka 주소 |
+| `DB_USERNAME` · `DB_PASSWORD` | DB가 있는 서비스 | 앱 롤 `trading_app` |
+| `USER_DB` · `ACCOUNT_DB` · `ORDER_DB` · `ENGINE_DB` · `STOCK_DB` | 해당 서비스 | `host:port/database` |
+
+값이 없거나 Config Server · DB에 붙지 못하면 부팅이 실패한다.
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| `CLAUDE.md` | 코드를 만질 때 지키는 규칙 |
+| `docs/adr/` | 되돌리기 어려운 결정 |
+| `docs/plan/` | 마일스톤 계획과 진행 상황 |
+| `infra/db/README.md` | DB · 롤 생성과 마이그레이션 적용 순서 |
