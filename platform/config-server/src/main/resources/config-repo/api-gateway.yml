@@ -24,3 +24,9 @@ spring:
               uri: lb://stock-service
               predicates:
                 - Path=/api/stocks/**
+
+trading:
+  jwt:
+    issuer: trading-user
+    public-key: ${JWT_PUBLIC_KEY}
+    clock-skew: 30s

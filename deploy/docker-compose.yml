@@ -87,6 +87,7 @@ services:
       EUREKA_URL: http://discovery-server:19502/eureka/
       OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY 가 필요하다}
 
   user-service:
     build:
