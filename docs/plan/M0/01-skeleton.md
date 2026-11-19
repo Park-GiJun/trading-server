@@ -15,7 +15,7 @@
   - `account-service`는 가짜 DB 주소로 띄우면 Config Server에서 설정을 받은 뒤 `tradingR2dbcDatabase` 생성 때 DB 접속에서 실패한다 (DB가 없으면 부팅 실패가 정상).
 - 홈서버 DB 5개와 롤 `trading_app`을 만들고 `V1__init.sql`을 적용했다(DB · 표 소유자 `trading_app`). 개발 PC에서 `user` · `account` · `order` · `engine` · `stock`을 이 DB로 띄워 `/actuator/health` 200과 Eureka 등록을 확인했다.
 - **확인하지 못한 것**: Kafka 연결(가짜 주소로 띄웠다), gateway의 `lb://` 라우팅이 서비스까지 닿는지, docker compose 기동(healthcheck · `depends_on`).
-- **없는 것**: gateway JWT 검증 필터 · `X-User-*` 주입, 서비스 Konsist 규칙, 토픽(`TradingTopics`와 `create-topics.sh`의 목록이 비어 있다), outbox 공통 코드(`V1__init.sql`에 표만 있다), Jenkins 잡 · Secret file, 콘솔.
+- **없는 것**: gateway JWT 검증 필터 · `X-User-*` 주입, 토픽(`TradingTopics`와 `create-topics.sh`의 목록이 비어 있다), outbox 공통 코드(`V1__init.sql`에 표만 있다), Jenkins 잡 · Secret file, 콘솔.
 - gateway 라우트(`/api/users/**` · `/api/auth/**` · `/api/accounts/**` · `/api/orders/**` · `/api/stocks/**`)는 잠정이다. F001에서 정한다.
 
 ## 단계
@@ -23,10 +23,10 @@
 - [x] 1. `build-logic` · `gradle/libs.versions.toml` · 루트 `settings.gradle.kts` 이식. convention plugin 이름 `trading.kotlin` · `trading.spring-service` · `trading.testing` (Claude)
 - [x] 2. `libs/{kernel,shared,contracts}` 이식. `TradingTopics`는 상수 없이, 값 타입은 `UserId` · `Money`만 (Claude)
 - [x] 3. 플랫폼: `platform/config-server`(native, `config-repo/`) · `platform/discovery-server`(Eureka). 공통 설정은 `config-repo/application.yml`로 옮겼다 (Claude)
-- [ ] 4. 빈 서비스 6개(`user` 19510 · `account` 19512 · `order` 19514 · `engine` 19516 · `stock` 19518 · `bot` 19520): 앱 클래스 · 로컬 `application.yml` · `config-repo/<svc>-service.yml` · 패키지 뼈대는 있다. 남은 것은 Konsist 규칙(domain 의존 금지)과 실제 DB로 기동 확인 (사용자)
+- [x] 4. 빈 서비스 6개(`user` 19510 · `account` 19512 · `order` 19514 · `engine` 19516 · `stock` 19518 · `bot` 19520): 앱 클래스 · 로컬 `application.yml` · `config-repo/<svc>-service.yml` · 패키지 뼈대, 실제 DB로 기동 확인. Konsist 규칙은 `libs/shared` testFixtures의 `ServiceArchitectureSpec` 하나에 두고 서비스마다 `<Svc>ArchitectureTest`가 상속한다 (Claude, 사용자 위임)
 - [x] 5. 홈서버에 DB 5개(`trading_user` · `trading_account` · `trading_order` · `trading_engine` · `trading_stock`)와 롤 `trading_app` 생성, `V1__init.sql` 적용 (`infra/db/README.md`). `deploy/.env` 작성 (Claude 실행 · 기록)
-- [ ] 6. gateway: `lb://` 라우트는 있다. JWT 검증 필터 + `X-User-*` 주입 · 클라이언트 `X-User-*` 제거. 서명 방식은 M0 설계 3 (사용자)
-- [ ] 7. 토픽: F001의 이벤트 계약이 정해지면 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
+- [ ] 6. gateway: `lb://` 라우트는 있다. JWT 검증 필터 + `X-User-*` 주입 · 클라이언트 `X-User-*` 제거. 서명 방식은 [ADR-0004](../../adr/0004-jwt-es256-gateway-verification.md)(Accepted, ES256 · 공개키 env `JWT_PUBLIC_KEY`) (사용자)
+- [ ] 7. 토픽: [F001 §7](../../design/F001-core-trading-loop.md)(Draft)의 이벤트 계약이 확정되면 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
 - [ ] 8. 배포: `deploy/docker-compose.yml`은 있다(플랫폼 3 + 서비스 6, 호스트 노출은 gateway `127.0.0.1:19500`, `mem_limit`, 플랫폼 healthcheck). Jenkins 잡 `trading-server`와 Secret file `trading-server-env` 등록 (사용자)
 - [ ] 9. 확인: 전 서비스가 Eureka에 등록, gateway 경유 각 서비스 `/actuator/health` 200, DB 5개 접속, trace 한 줄이 Tempo에 뜨고 Loki에서 `traceId`로 묶이는지 (사용자 실행, Claude 기록)
 
@@ -50,3 +50,15 @@
 | DB env | `CATALOG_DB` · `BOOKING_DB` · `PAYMENT_DB` · `NOTIFICATION_DB` | `USER_DB` · `ACCOUNT_DB` · `ORDER_DB` · `ENGINE_DB` · `STOCK_DB` |
 | 서비스 | catalog · reservation · payment · notification | user · account · order · engine · stock · bot |
 | 뺀 것 | - | catalog 수집 코드, 콘솔(`frontend/`), nginx 설정, 예약 토픽 6개, `SlotId` · `FacilityId` · `ReservationId` |
+
+## Konsist 규칙 (`ServiceArchitectureSpec`)
+
+서비스마다 `main` 소스를 스캔해 18개를 검사한다. 위반을 넣은 probe 파일로 import · 시각 · 부동소수점 · 예외 상속 · `Model` 접미사 · 주석 규칙이 실패하는 것을 확인했다 (2026-11-19).
+
+| 묶음 | 규칙 |
+|---|---|
+| domain | import는 `kotlin.` · `java.` · `libs/kernel` · `contracts.vo` · 자기 `domain` · `shared.domain.exception`만. `now()` · `Clock.system*` 금지. `Double` · `Float` 금지. `domain/**/model`의 클래스는 `Model` 접미사 |
+| application | `infrastructure` · `shared.infrastructure` · `shared.web` · Exposed · Kafka · Jackson · R2DBC · Reactor import 금지. Spring은 handler의 `@Service`만 |
+| 포트 · 핸들러 | 인바운드 포트는 `UseCase` 접미사 + 메서드 하나. 포트 메서드는 전부 `suspend`. 아웃바운드 포트는 패키지에 맞는 `Persistence` · `Message` · `Cache` · `Client` 접미사. 한 핸들러가 command · query UseCase를 함께 구현하지 않는다 |
+| 어댑터 | `WebAdapter`의 공개 메서드는 `suspend`. `Controller` 이름 금지. `@KafkaListener`는 `suspend` 금지. 조회 클라이언트에 `@Post/Put/Patch/DeleteExchange` 금지 |
+| 서비스 전체 | `@Transactional` · Spring JDBC · Flyway · Liquibase · Reactor Kafka · OpenFeign · Exposed DAO import 금지. 예외는 `RuntimeException` 계열을 직접 상속하지 않는다. 소스에 주석 금지 |
