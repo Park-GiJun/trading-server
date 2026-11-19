@@ -35,6 +35,8 @@ dependencies {
     testFixturesApi(platform(libs.kotlinx.coroutines.bom))
     testFixturesApi(libs.embedded.postgres)
     testFixturesApi(libs.exposed.r2dbc)
+    testFixturesApi(libs.kotest.runner.junit5)
+    testFixturesApi(libs.konsist)
     testFixturesImplementation("io.r2dbc:r2dbc-pool")
     testFixturesImplementation("org.postgresql:r2dbc-postgresql")
 }
