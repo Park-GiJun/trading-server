@@ -4,5 +4,8 @@
 |---|---|---|
 | [0001](0001-inherit-reserve-server-skeleton.md) | 스택 · 컨벤션 · 골격은 reserve-server(fds-service 계열)를 승계한다 | Accepted |
 | [0002](0002-discovery-and-config-server.md) | 서비스를 넉넉히 나누고 Eureka · Config Server를 둔다 | Accepted |
+| [0003](0003-order-saga-and-data-ownership.md) | 돈은 account, 주문 상태는 order, 체결은 engine이 갖고 주문은 사가로 흐른다 | Proposed |
+| [0004](0004-jwt-es256-gateway-verification.md) | 접근 토큰은 user-service가 ES256으로 서명하고 gateway가 공개키로 검증한다 | Accepted |
+| [0005](0005-matching-engine-state.md) | 호가창은 메모리에서 매칭하고, 정본은 같은 트랜잭션으로 쓴 DB 행이다 | Proposed |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
