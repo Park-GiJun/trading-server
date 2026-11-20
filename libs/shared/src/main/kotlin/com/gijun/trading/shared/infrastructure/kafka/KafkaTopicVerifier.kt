@@ -26,7 +26,7 @@ class KafkaTopicVerifier(
 
         val problems = mismatches(expected, actual)
         check(problems.isEmpty()) {
-            "토픽 파티션 수가 계약과 다르다. infra/kafka/create-topics.sh 를 먼저 실행해야 한다 (ADR-0008): ${problems.joinToString()}"
+            "토픽 파티션 수가 계약과 다르다. infra/kafka/create-topics.sh 를 먼저 실행해야 한다 (F001 §7): ${problems.joinToString()}"
         }
         log.info { "필수 토픽 검증 완료 ${expected.keys}" }
     }
