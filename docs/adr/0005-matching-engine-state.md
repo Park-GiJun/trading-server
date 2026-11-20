@@ -1,7 +1,7 @@
 # ADR-0005. 호가창은 메모리에서 매칭하고, 정본은 같은 트랜잭션으로 쓴 DB 행이다
 
 - 상태: Proposed · 2026-11-19
-- 관련: [F001 §5.4 · §8.2 · §9](../design/F001-core-trading-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), `CLAUDE.md` "Kafka 규칙" · "장애 시 건너뛰지 않는다"
+- 관련: [F001 §5.4 · §8.2 · §9](../design/F001-core-trading-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0006](0006-engine-output-order-absorbed-by-quantity.md), `CLAUDE.md` "Kafka 규칙" · "장애 시 건너뛰지 않는다"
 
 ## 맥락
 - 매칭은 종목마다 한 줄로 일어나야 하고(가격 · 시간 우선), 주문마다 반대편 최우선 호가를 반복해 본다. DB 쿼리로 매번 호가창을 읽으면 느리고 경쟁이 생긴다.
