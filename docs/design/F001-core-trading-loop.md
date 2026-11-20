@@ -2,7 +2,7 @@
 
 > 상태: Draft · 작성: 2026-11-19
 > 범위: 거래 대상, 주문 종류, 서비스 경계, 데이터 소유, 주문 → 대금 묶기 → 체결 → 정산 흐름, 이벤트 계약, 정합성 불변식, 봇, 마일스톤.
-> 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-matching-engine-state.md)
+> 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-matching-engine-state.md) · [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)
 
 ## 1. 한 줄 요약
 
@@ -142,11 +142,13 @@ flowchart LR
 |---|---|---|
 | `account` | `user_id`, `available_cash`, `reserved_cash`, `opened_at`, `version` | PK `user_id`. `available_cash >= 0`, `reserved_cash >= 0` (CHECK) |
 | `holding` | `user_id`, `symbol`, `available_quantity`, `reserved_quantity`, `cost_basis` | PK (`user_id`, `symbol`). 수량 · 원가 `>= 0`. 수량 합이 0이면 `cost_basis = 0` |
-| `order_hold` | `order_id`, `user_id`, `symbol`, `side`, `limit_price`, `held_quantity`, `remaining_quantity`, `held_amount`, `status` | PK `order_id`. 상태 `HELD` → `RELEASED` · `SETTLED`. 매수는 `held_amount = limit_price × remaining_quantity`를 늘 지킨다 |
+| `order_hold` | `order_id`, `user_id`, `symbol`, `side`, `limit_price`, `held_quantity`, `remaining_quantity`, `cancelled_quantity`, `held_amount`, `status` | PK `order_id`. 상태 `HELD` → `RELEASED` · `SETTLED`. `remaining_quantity`가 0이 될 때만 `HELD`를 떠난다. 매수는 `held_amount = limit_price × remaining_quantity`를 늘 지킨다 |
 | `listing_copy` | `symbol`, `reference_price`, `listed_at` | 시작 주식 지급용 사본 |
 | `account_event` | `user_id`, `seq`, `event_type`, `cash_delta`, `symbol`, `quantity_delta`, `ref_id`, `occurred_at` | append-only 원장. `ref_id`는 `orderId` 또는 `tradeId`. (`event_type`, `ref_id`, `user_id`) UNIQUE |
 
 - 잔고 변경은 조건부 UPDATE(`available_cash >= :amount`) 하나로 하고, `account_event`와 **같은 트랜잭션**에 쓴다. 못 바꾸면 거절이지 음수가 아니다.
+- `order_hold`는 체결(`engine.trade.executed`)과 취소(`engine.order.cancelled`)가 각각 `remaining_quantity`를 줄인다. 0이 되면 끝나고, 끝 상태는 `cancelled_quantity > 0`이면 `RELEASED`, 아니면 `SETTLED`다. 0이 되기 전에는 취소를 받았어도 `HELD`에 머문다.
+- 두 이벤트는 토픽이 달라 어느 쪽이 먼저 올지 모른다 (§7). 체결의 정산 금액과 취소의 해제 금액은 각자의 수량만으로 정해지고 서로를 보지 않으므로, 어느 순서로 처리해도 잔고 · 보유 · `order_hold`의 끝 상태가 같다 ([ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)).
 
 ### 5.3 `trading_order`
 
@@ -168,8 +170,9 @@ stateDiagram-v2
   PARTIALLY_FILLED --> FILLED: 나머지 체결
   OPEN --> CANCEL_REQUESTED: 취소 요청
   PARTIALLY_FILLED --> CANCEL_REQUESTED: 취소 요청
-  CANCEL_REQUESTED --> CANCELLED: engine.order.cancelled
-  CANCEL_REQUESTED --> FILLED: 취소가 닿기 전에 전부 체결
+  CANCEL_REQUESTED --> CANCEL_REQUESTED: 체결 · 취소를 받았지만 filled + cancelled < quantity
+  CANCEL_REQUESTED --> CANCELLED: filled + cancelled = quantity, cancelled > 0
+  CANCEL_REQUESTED --> FILLED: 취소가 닿기 전에 전부 체결 (filled = quantity)
   REJECTED --> [*]
   FILLED --> [*]
   CANCELLED --> [*]
@@ -177,6 +180,9 @@ stateDiagram-v2
 
 - `PENDING` 상태의 주문은 취소할 수 없다 (409 `ORDER_NOT_CANCELLABLE`). 대금 묶기 결과가 오기 전에는 엔진에 올라가지 않았기 때문이다.
 - `CANCEL_REQUESTED`에서도 체결 이벤트는 받는다. 엔진에 취소가 닿기 전에 체결될 수 있다.
+- **종료는 상태가 아니라 수량으로 판단한다.** `filled_quantity + cancelled_quantity = quantity`가 될 때만 종료 상태(`FILLED` · `CANCELLED`)로 간다. `cancelled_quantity > 0`이면 `CANCELLED`, 아니면 `FILLED`다.
+- `engine.order.cancelled`를 받으면 `cancelled_quantity`를 적는다. 로컬 `filled_quantity`가 이벤트의 `filledQuantity`와 같으면 곧바로 `CANCELLED`, 작으면 `CANCEL_REQUESTED`에 머물며 늦게 오는 체결을 기다린다. 그 체결로 합이 `quantity`가 되면 `CANCELLED`. 로컬 값이 이벤트 값보다 클 수는 없다 (엔진은 취소한 주문을 더 체결하지 않는다).
+- 체결과 취소는 토픽이 달라 순서가 뒤바뀔 수 있다 (§7). 위 규칙 때문에 `CANCELLED` 뒤에 체결이 오는 경로는 없다. 종료 상태가 되면 그 주문에 남은 엔진 이벤트가 없다 ([ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)).
 
 ### 5.4 `trading_engine`
 
@@ -231,12 +237,12 @@ stateDiagram-v2
 | `user.user.registered.v1` | 3 | user | account | `userId` | `user-registered:<userId>` | `userId`, `registeredAt` |
 | `stock.listing.listed.v1` | 3 | stock | account, order | `symbol` | `listing-listed:<symbol>` | `symbol`, `name`, `tickSize`, `referencePrice`, `listedAt` |
 | `order.order.placed.v1` | 6 | order | account | `userId` | `order-placed:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `type`, `price`, `quantity` |
-| `account.hold.placed.v1` | 6 | account | order | `userId` | `hold-placed:<orderId>` | `orderId`, `userId`, `heldAmount` 또는 `heldQuantity` |
+| `account.hold.placed.v1` | 6 | account | order | `userId` | `hold-placed:<orderId>` | `orderId`, `userId`, `side`, `heldAmount`(매수만, 원), `heldQuantity`(매도만, 주). 해당하지 않는 쪽은 `null` |
 | `account.hold.rejected.v1` | 6 | account | order | `userId` | `hold-rejected:<orderId>` | `orderId`, `userId`, `reason`(`INSUFFICIENT_CASH` · `INSUFFICIENT_QUANTITY` · `ACCOUNT_NOT_OPENED`) |
 | `order.order.submitted.v1` | 6 | order | engine | `symbol` | `order-submitted:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `type`, `price`, `quantity` |
 | `order.cancel.requested.v1` | 6 | order | engine | `symbol` | `cancel-requested:<orderId>` | `orderId`, `symbol`, `requestedAt` |
 | `engine.trade.executed.v1` | 6 | engine | account, order, stock | `symbol` | `trade-executed:<tradeId>` | `tradeId`, `symbol`, `sequence`, `price`, `quantity`, `buyOrderId`, `sellOrderId`, `buyerUserId`, `sellerUserId`, `makerSide`, `executedAt` |
-| `engine.order.cancelled.v1` | 6 | engine | account, order | `symbol` | `order-cancelled:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `cancelledQuantity`, `sequence` |
+| `engine.order.cancelled.v1` | 6 | engine | account, order | `symbol` | `order-cancelled:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `cancelledQuantity`, `filledQuantity`(취소 시점까지 엔진에서 그 주문이 체결된 누적 수량), `sequence` |
 | `engine.book.changed.v1` | 6 | engine | stock | `symbol` | `book-changed:<symbol>-<sequence>` | `symbol`, `sequence`, 상위 10호가(`price`, `quantity`) |
 
 **파티션 키의 이유**
@@ -245,9 +251,12 @@ stateDiagram-v2
 - 엔진으로 가는 것과 엔진에서 나오는 것은 `symbol`로 묶는다. 한 종목의 주문 · 취소 · 체결이 한 파티션에서 순서대로 처리된다.
 - `account-service`는 `userId` 파티션(대금 묶기)과 `symbol` 파티션(정산)을 함께 받는다. 같은 계좌 행을 두 리스너가 바꿀 수 있어서, 잔고 변경은 조건부 UPDATE와 CHECK 제약으로 지킨다 (§9-2). 순서가 꼬일 수 없는 이유: 엔진은 `hold.placed` 뒤에 나온 `order.submitted`만 받으므로, 어떤 주문의 체결 · 취소도 그 주문의 대금 묶기보다 늦다.
 - `order.order.submitted`와 `order.cancel.requested`는 토픽이 달라 같은 키여도 순서가 보장되지 않는다. 엔진이 이를 흡수한다 (§8.3).
+- 엔진에서 나오는 `engine.trade.executed`와 `engine.order.cancelled`도 토픽이 달라, 엔진이 체결(seq 10) → 취소(seq 11) 순으로 냈어도 소비자는 취소를 먼저 받을 수 있다. 소비자가 수량으로 흡수한다. `order-service`는 `filled + cancelled = quantity`일 때만 종료하고 (§5.3), `account-service`는 `remaining_quantity`가 0일 때만 `order_hold`를 끝낸다 (§5.2). `stock-service`는 `last_trade_id` · `sequence`로 흡수한다 (§5.5). 토픽을 하나로 합치지 않는 이유는 [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md).
 - **파티션 수는 늘리지 않는다.** 위 숫자로 `create-topics.sh`에 만든다.
 
 필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽.
+
+**DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 `create-topics.sh`가 원본과 함께 만든다. spring-kafka의 `DeadLetterPublishingRecoverer`가 원본과 같은 파티션 번호로 보내기 때문이다. 서비스는 기동 때 `RequiredTopics`로 소비하는 토픽과 그 DLT의 파티션 수를 함께 검증한다. DLT에는 재시도해도 결과가 같은 레코드 오류(역직렬화 실패, 계약 위반)만 `DefaultErrorHandler`의 지수 백오프 뒤에 간다. DB · 브로커 같은 인프라 장애는 DLT로 보내지 않고, ack하지 않은 채 재시도한다 (§9-10).
 
 ## 8. 흐름
 
@@ -319,12 +328,13 @@ sequenceDiagram
 
 | 쪽 | 현금 | 주식 | 대금 묶기 |
 |---|---|---|---|
-| 매수자 | `reserved_cash -= limit_price × q`, `available_cash += (limit_price - trade_price) × q` | `available_quantity += q`, `cost_basis += trade_price × q` | `remaining_quantity -= q`, 0이 되면 `SETTLED` |
-| 매도자 | `available_cash += trade_price × q` | `reserved_quantity -= q`, `cost_basis -= removed` (§2) | `remaining_quantity -= q`, 0이 되면 `SETTLED` |
+| 매수자 | `reserved_cash -= limit_price × q`, `available_cash += (limit_price - trade_price) × q` | `available_quantity += q`, `cost_basis += trade_price × q` | `remaining_quantity -= q`, 0이 되면 끝 (§5.2) |
+| 매도자 | `available_cash += trade_price × q` | `reserved_quantity -= q`, `cost_basis -= removed` (§2) | `remaining_quantity -= q`, 0이 되면 끝 (§5.2) |
 
 - 매수자는 자기 지정가로 묶었고 그보다 싸게 체결될 수 있다. 차액은 체결 때 바로 돌려준다.
 - 한 체결의 매수자 · 매도자 정산은 한 트랜잭션이다. 둘 중 하나만 반영되는 일이 없다.
 - 멱등 기록은 `processed_event(consumer, eventId)`이고 같은 트랜잭션이다.
+- 같은 주문의 취소가 먼저 처리돼 있어도 정산은 같다. 매수자가 묶은 `limit_price × q`는 취소 해제분과 겹치지 않는다.
 
 ### 8.3 취소
 
@@ -340,10 +350,10 @@ sequenceDiagram
   OR-)EN: order.cancel.requested.v1
   alt 호가창에 있다
     EN->>EN: book_order CANCELLED + outbox
-    EN-)AC: engine.order.cancelled.v1 (cancelledQuantity)
+    EN-)AC: engine.order.cancelled.v1 (cancelledQuantity, filledQuantity)
     EN-)OR: engine.order.cancelled.v1
-    AC->>AC: 남은 대금 묶기 해제 (reserved → available), order_hold RELEASED
-    OR->>OR: CANCEL_REQUESTED → CANCELLED
+    AC->>AC: cancelledQuantity만큼 해제 (reserved → available), remaining 0이면 order_hold RELEASED
+    OR->>OR: cancelled_quantity 기록, filled + cancelled = quantity 면 CANCELLED
   else 이미 전부 체결됐다
     EN->>EN: 아무것도 하지 않는다 (멱등 기록만)
   else 주문이 아직 도착하지 않았다
@@ -353,7 +363,8 @@ sequenceDiagram
 ```
 
 - 취소는 남은 수량에만 걸린다. 이미 체결된 부분은 되돌리지 않는다.
-- 해제 금액: 매수는 `limit_price × cancelledQuantity`, 매도는 `cancelledQuantity` 주.
+- 해제 금액: 매수는 `limit_price × cancelledQuantity`, 매도는 `cancelledQuantity` 주. 체결보다 먼저 처리돼도 금액은 같다.
+- 취소 이벤트가 그 주문의 마지막 체결보다 먼저 도착하면, `order-service`는 `CANCEL_REQUESTED`에 머물고 `order_hold`는 `HELD`에 머문다. 늦은 체결을 처리해 수량 합이 맞으면 그때 각각 `CANCELLED` · `RELEASED`가 된다 (§5.2 · §5.3).
 
 ### 8.4 봇
 
@@ -382,8 +393,8 @@ sequenceDiagram
 1. **총량 보존.** 모든 계좌의 `available_cash + reserved_cash` 합과, 종목마다 `available_quantity + reserved_quantity` 합은 시드 지급(`GRANT`)으로만 바뀐다. 체결은 계좌 사이를 옮길 뿐이다. 이를 확인하는 감사 쿼리를 M1 테스트에 둔다.
 2. **잔고는 음수가 되지 않는다.** 현금 · 수량 변경은 조건부 UPDATE와 CHECK 제약으로 막는다. 다른 서비스에 잔고를 물어보지 않는다.
 3. **묶지 않은 주문은 엔진에 가지 않는다.** `order.order.submitted`는 `account.hold.placed`를 받은 주문에만 나간다.
-4. **묶인 대금은 반드시 풀린다.** `order_hold`의 `HELD`는 전부 체결(`SETTLED`) 또는 취소(`RELEASED`)로 끝난다. 매수의 `held_amount`는 늘 `limit_price × remaining_quantity`다.
-5. **수량 보존.** 주문마다 `filled + cancelled + remaining = quantity`가 `order` · `engine` · `account` 세 곳에서 같다.
+4. **묶인 대금은 반드시 풀린다.** `order_hold`의 `HELD`는 `remaining_quantity`가 0이 될 때 전부 체결(`SETTLED`) 또는 일부라도 취소(`RELEASED`)로 끝난다. 매수의 `held_amount`는 늘 `limit_price × remaining_quantity`다.
+5. **수량 보존.** 주문마다 `filled + cancelled + remaining = quantity`가 `order` · `engine` · `account` 각각에서 늘 성립하고, 그 주문의 엔진 이벤트를 모두 처리한 뒤에는 세 곳의 `filled` · `cancelled` 값이 같다. 처리 도중에는 소비자 쪽이 엔진보다 늦을 수 있지만, 이벤트가 어떤 순서로 와도 끝 값은 같다 ([ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)).
 6. **한 종목은 한 줄로 체결된다.** 매칭은 `symbol` 파티션 하나에서만 일어나고, `sequence`는 종목마다 빈틈없이 증가한다. 메모리 호가창은 `book_order`의 `OPEN` 행과 같다.
 7. **상태는 전이로만 바뀐다.** `orders` · `order_hold` · `book_order` · `trade` · 원장 행은 지우지 않는다. 바뀐 이유는 `*_event`에 남는다.
 8. **멱등 ID는 결정적이다.** `eventId`는 §7의 규칙으로 만든다. `tradeId`는 `<symbol>-<sequence>`. 재처리 중복은 PK · UNIQUE와 `processed_event`가 흡수하고, 멱등 기록은 도메인 변경과 같은 트랜잭션이다.
