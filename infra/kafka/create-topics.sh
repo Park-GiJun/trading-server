@@ -31,6 +31,16 @@ kt() { "${KT[@]}" --bootstrap-server "$BOOTSTRAP" "$@"; }
 # 토픽 파티션수 DLT여부. 소비되는 토픽에는 DLT 를 만든다 (DefaultErrorHandler → DeadLetterPublishingRecoverer).
 # DLT 는 원본과 같은 파티션 수로 만든다 (recoverer 가 같은 파티션 번호로 보낸다).
 TOPICS=(
+    "user.user.registered.v1 3 dlt"
+    "stock.listing.listed.v1 3 dlt"
+    "order.order.placed.v1 6 dlt"
+    "account.hold.placed.v1 6 dlt"
+    "account.hold.rejected.v1 6 dlt"
+    "order.order.submitted.v1 6 dlt"
+    "order.cancel.requested.v1 6 dlt"
+    "engine.trade.executed.v1 6 dlt"
+    "engine.order.cancelled.v1 6 dlt"
+    "engine.book.changed.v1 6 dlt"
 )
 
 if [[ ${#TOPICS[@]} -eq 0 ]]; then
