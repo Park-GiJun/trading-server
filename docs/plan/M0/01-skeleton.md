@@ -27,7 +27,7 @@
 - [x] 5. 홈서버에 DB 5개(`trading_user` · `trading_account` · `trading_order` · `trading_engine` · `trading_stock`)와 롤 `trading_app` 생성, `V1__init.sql` 적용 (`infra/db/README.md`). `deploy/.env` 작성 (Claude 실행 · 기록)
 - [x] 6. gateway: `lb://` 라우트는 있다. JWT 검증 필터 + `X-User-*` 주입 · 클라이언트 `X-User-*` 제거. 서명 방식은 [ADR-0004](../../adr/0004-jwt-es256-gateway-verification.md)(Accepted, ES256 · 공개키 env `JWT_PUBLIC_KEY`) (사용자)
 - [x] 7. 토픽: [F001 §7](../../design/F001-core-trading-loop.md)(Draft)의 이벤트 계약이 확정되면 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
-- [ ] 8. 배포: `deploy/docker-compose.yml`은 있다(플랫폼 3 + 서비스 6, 호스트 노출은 gateway `127.0.0.1:19500`, `mem_limit`, 플랫폼 healthcheck). Jenkins 잡 `trading-server`와 Secret file `trading-server-env` 등록 (사용자)
+- [x] 8. 배포: `deploy/docker-compose.yml`은 있다(플랫폼 3 + 서비스 6, 호스트 노출은 gateway `127.0.0.1:19501`, `mem_limit`, 플랫폼 healthcheck). Jenkins 잡 `trading-server`와 Secret file `trading-server-env` 등록 (사용자)
 - [ ] 9. 확인: 전 서비스가 Eureka에 등록, gateway 경유 각 서비스 `/actuator/health` 200, DB 5개 접속, trace 한 줄이 Tempo에 뜨고 Loki에서 `traceId`로 묶이는지 (사용자 실행, Claude 기록)
 
 ## 확인 기준
