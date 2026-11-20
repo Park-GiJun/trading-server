@@ -38,6 +38,7 @@ Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gat
 |---|---|---|
 | `CONFIG_SERVER_URL` | gateway · 모든 서비스 | 예: `http://localhost:19504` |
 | `EUREKA_URL` | gateway · 모든 서비스 | 예: `http://localhost:19502/eureka/` |
+| `EUREKA_INSTANCE_HOSTNAME` | gateway · 모든 서비스 | Eureka 에 등록할 호스트 이름. 로컬은 `localhost`, compose 는 container_name |
 | `OTLP_TRACING_ENDPOINT` | gateway · 모든 서비스 | trace 수집 주소 |
 | `KAFKA_BOOTSTRAP_SERVERS` | `bot`을 뺀 서비스 | Kafka 주소 |
 | `DB_USERNAME` · `DB_PASSWORD` | DB가 있는 서비스 | 앱 롤 `trading_app` |
