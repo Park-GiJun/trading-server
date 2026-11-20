@@ -14,8 +14,8 @@
   - `api-gateway` · `bot-service`가 Config Server에서 설정을 받아 기동하고(`/actuator/health` 200) Eureka에 등록된다.
   - `account-service`는 가짜 DB 주소로 띄우면 Config Server에서 설정을 받은 뒤 `tradingR2dbcDatabase` 생성 때 DB 접속에서 실패한다 (DB가 없으면 부팅 실패가 정상).
 - 홈서버 DB 5개와 롤 `trading_app`을 만들고 `V1__init.sql`을 적용했다(DB · 표 소유자 `trading_app`). 개발 PC에서 `user` · `account` · `order` · `engine` · `stock`을 이 DB로 띄워 `/actuator/health` 200과 Eureka 등록을 확인했다.
-- **확인하지 못한 것**: Kafka 연결(가짜 주소로 띄웠다), gateway의 `lb://` 라우팅이 서비스까지 닿는지, docker compose 기동(healthcheck · `depends_on`).
-- **없는 것**: gateway JWT 검증 필터 · `X-User-*` 주입, 토픽(`TradingTopics`와 `create-topics.sh`의 목록이 비어 있다), outbox 공통 코드(`V1__init.sql`에 표만 있다), Jenkins 잡 · Secret file, 콘솔.
+- 스캐폴드 때 확인하지 못했던 Kafka 연결 · gateway의 `lb://` 라우팅 · docker compose 기동은 9단계에서 홈서버로 확인했다 (아래 "9단계 확인 결과").
+- **없는 것**: outbox 공통 코드(`V1__init.sql`에 표만 있다), 콘솔.
 - gateway 라우트(`/api/users/**` · `/api/auth/**` · `/api/accounts/**` · `/api/orders/**` · `/api/stocks/**`)는 잠정이다. F001에서 정한다.
 
 ## 단계
@@ -28,14 +28,24 @@
 - [x] 6. gateway: `lb://` 라우트는 있다. JWT 검증 필터 + `X-User-*` 주입 · 클라이언트 `X-User-*` 제거. 서명 방식은 [ADR-0004](../../adr/0004-jwt-es256-gateway-verification.md)(Accepted, ES256 · 공개키 env `JWT_PUBLIC_KEY`) (사용자)
 - [x] 7. 토픽: [F001 §7](../../design/F001-core-trading-loop.md)(Draft)의 이벤트 계약이 확정되면 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
 - [x] 8. 배포: `deploy/docker-compose.yml`은 있다(플랫폼 3 + 서비스 6, 호스트 노출은 gateway `127.0.0.1:19501`, `mem_limit`, 플랫폼 healthcheck). Jenkins 잡 `trading-server`와 Secret file `trading-server-env` 등록 (사용자)
-- [ ] 9. 확인: 전 서비스가 Eureka에 등록, gateway 경유 각 서비스 `/actuator/health` 200, DB 5개 접속, trace 한 줄이 Tempo에 뜨고 Loki에서 `traceId`로 묶이는지 (사용자 실행, Claude 기록)
+- [x] 9. 확인: 전 서비스가 Eureka에 등록, gateway `/actuator/health` 200과 도커 네트워크 안에서 각 서비스 `/actuator/health` UP, gateway의 `/api/**` 요청이 서비스까지 닿는지, DB 5개 접속, trace 한 줄이 Tempo에 뜨고 Loki에서 `traceId`로 묶이는지 (사용자 실행, Claude 기록)
 
 ## 확인 기준
 
 - Eureka(`discovery-server:19502`)에 gateway와 서비스 6개가 등록돼 있다
-- `curl` gateway 경유로 각 서비스 `/actuator/health` 200
+- gateway `127.0.0.1:19501/actuator/health` 200. 각 서비스 `/actuator/health`는 도커 네트워크 안에서 직접 본다 (gateway 라우트는 `/api/**`만 넘겨 서비스 actuator는 gateway로 닿지 않는다)
+- gateway 경유 `/api/**` 요청이 해당 서비스까지 닿는다
 - 서비스가 자기 DB로만 접속하고(`trading_app`), 다른 서비스 DB를 모른다
 - Tempo에서 gateway → 서비스 span이 한 trace, Loki 로그에 같은 `traceId`
+
+## 9단계 확인 결과 (2026-11-20, 홈서버, Jenkins `trading-server` #3)
+
+- Eureka에 gateway와 서비스 6개가 `trading-*` 컨테이너 이름으로 UP이다. 컨테이너 9개 재시작 0.
+- gateway health `127.0.0.1:19501/actuator/health` 200. 서비스 health는 도커 네트워크 안에서 직접 확인했다(6개 UP).
+- gateway → 서비스 라우팅은 `/api/stocks/**`(stock) · `/api/auth/**`(user) 요청이 서비스까지 닿는 것으로 확인했다.
+- DB 5개에 `trading_app`으로 접속한다. 서비스 4개가 기동 때 "필수 토픽 검증 완료"를 남긴다. 보호 경로는 토큰 없이 401이다.
+- Tempo: 한 trace에 `api-gateway`와 `stock-service` span이 함께 있다(`user-service`도 같다). Loki: 같은 `traceId`로 `trading-stock-service` 로그가 검색된다.
+- 이때 매핑 없는 경로(`GET /api/stocks/005930`)에 서비스가 404 대신 500 `INTERNAL_ERROR`로 답하는 것을 찾았다. `GlobalExceptionHandler`가 프레임워크 예외를 그 status로 답하게 고쳤다 ([F001 §6](../../design/F001-core-trading-loop.md)). 재배포 뒤 홈서버에서 404를 다시 확인한다.
 
 ## reserve-server에서 바꾼 것
 
