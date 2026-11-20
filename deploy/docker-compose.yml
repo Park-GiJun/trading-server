@@ -85,6 +85,7 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:19504
       EUREKA_URL: http://discovery-server:19502/eureka/
+      EUREKA_INSTANCE_HOSTNAME: trading-api-gateway
       OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
       LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY 가 필요하다}
@@ -104,6 +105,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-user-service
       USER_DB: ${USER_DB:?USER_DB 가 필요하다}
 
   account-service:
@@ -121,6 +123,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-account-service
       ACCOUNT_DB: ${ACCOUNT_DB:?ACCOUNT_DB 가 필요하다}
 
   order-service:
@@ -138,6 +141,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-order-service
       ORDER_DB: ${ORDER_DB:?ORDER_DB 가 필요하다}
 
   engine-service:
@@ -155,6 +159,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-engine-service
       ENGINE_DB: ${ENGINE_DB:?ENGINE_DB 가 필요하다}
 
   stock-service:
@@ -172,6 +177,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-stock-service
       STOCK_DB: ${STOCK_DB:?STOCK_DB 가 필요하다}
 
   bot-service:
@@ -189,6 +195,7 @@ services:
     depends_on: *platform-ready
     environment:
       <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: trading-bot-service
 
 networks:
   trading-net:
