@@ -2,7 +2,7 @@
 #
 # 실행: docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
-# 호스트에 포트를 여는 것은 gateway 뿐이다 (127.0.0.1:19500). 콘솔은 아직 없다.
+# 호스트에 포트를 여는 것은 gateway 뿐이다 (127.0.0.1:19501, 컨테이너 안은 19500). 콘솔은 아직 없다.
 # 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
 # 기동 순서: config-server · discovery-server 가 healthy 가 된 뒤 gateway 와 서비스가 뜬다.
 #   서비스는 Config Server 에서 설정을 받지 못하면 부팅에 실패하고 restart 정책으로 다시 뜬다.
@@ -81,7 +81,7 @@ services:
     networks: [trading-net, lab-otlp]
     depends_on: *platform-ready
     ports:
-      - "127.0.0.1:19500:19500"
+      - "127.0.0.1:19501:19500"
     environment:
       CONFIG_SERVER_URL: http://config-server:19504
       EUREKA_URL: http://discovery-server:19502/eureka/
