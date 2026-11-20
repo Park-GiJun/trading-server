@@ -11,7 +11,9 @@ import com.gijun.trading.kernel.exception.UnprocessableException
 import com.gijun.trading.kernel.exception.ValidationException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.ResponseEntity
+import org.springframework.web.ErrorResponseException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
@@ -45,6 +47,20 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(ApiResponse.failure(exception.errorCode.code, exception.message))
     }
 
+    @ExceptionHandler(ErrorResponseException::class)
+    fun handleFramework(exception: ErrorResponseException): ResponseEntity<ApiResponse<Nothing>> {
+        val status = exception.statusCode
+        val body =
+            if (status.is5xxServerError) {
+                log.error(exception) { "프레임워크 예외 status=${status.value()}" }
+                ApiResponse.failure(INTERNAL_ERROR, "내부 오류가 발생했다")
+            } else {
+                log.debug { "프레임워크 예외 status=${status.value()} type=${exception.javaClass.simpleName}" }
+                ApiResponse.failure(frameworkCodeOf(status), frameworkMessageOf(status))
+            }
+        return ResponseEntity.status(status).headers(exception.headers).body(body)
+    }
+
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception): ResponseEntity<ApiResponse<Nothing>> {
         log.error(exception) { "처리하지 못한 예외" }
@@ -55,6 +71,18 @@ class GlobalExceptionHandler {
 
     companion object {
         private const val INTERNAL_ERROR = "INTERNAL_ERROR"
+
+        private fun frameworkCodeOf(status: HttpStatusCode): String = HttpStatus.resolve(status.value())?.name ?: "HTTP_${status.value()}"
+
+        private fun frameworkMessageOf(status: HttpStatusCode): String =
+            when (status.value()) {
+                400 -> "요청 형식이 잘못됐다"
+                404 -> "요청한 경로가 없다"
+                405 -> "허용하지 않는 메서드다"
+                406 -> "응답 형식을 맞출 수 없다"
+                415 -> "지원하지 않는 본문 형식이다"
+                else -> "요청을 처리할 수 없다"
+            }
 
         fun statusOf(exception: DomainException): HttpStatus =
             when (exception) {
