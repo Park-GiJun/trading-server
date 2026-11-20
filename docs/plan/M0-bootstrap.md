@@ -10,11 +10,11 @@
 ## 완료 기준 (DoD)
 
 - [x] `build-logic` · `gradle/libs.versions.toml` · `libs/{kernel,shared,contracts}`가 이식돼 빌드된다.
-- [ ] `config-server` · `discovery-server`가 뜨고, gateway와 빈 서비스 6개(`user` · `account` · `order` · `engine` · `stock` · `bot`)가 설정을 받아 Eureka에 등록되고 자기 DB에 붙어 기동한다 (도메인 로직 없이 health만).
-- [ ] gateway가 Eureka 이름(`lb://<svc>-service`)으로 각 서비스에 라우팅한다. JWT를 검증하고 `X-User-*`를 주입한다.
+- [x] `config-server` · `discovery-server`가 뜨고, gateway와 빈 서비스 6개(`user` · `account` · `order` · `engine` · `stock` · `bot`)가 설정을 받아 Eureka에 등록되고 자기 DB에 붙어 기동한다 (도메인 로직 없이 health만).
+- [x] gateway가 Eureka 이름(`lb://<svc>-service`)으로 각 서비스에 라우팅한다. JWT를 검증하고 `X-User-*`를 주입한다.
 - [x] 홈서버에 DB 5개와 롤 `trading_app`이 있고 `V1__init.sql`이 적용돼 있다.
 - [ ] `docs/design/F001`이 있다: 서비스 경계, 데이터 소유, 이벤트 계약, 정합성 불변식, 마일스톤.
-- [ ] 배포: Jenkins 잡과 Secret file로 홈서버에 올라가고, trace 한 줄이 Tempo에 보인다.
+- [x] 배포: Jenkins 잡과 Secret file로 홈서버에 올라가고, trace 한 줄이 Tempo에 보인다.
 
 ## 단계 파일
 
