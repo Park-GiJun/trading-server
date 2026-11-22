@@ -24,7 +24,7 @@
 **stock-service**
 
 - [x] 1. 도메인 `domain/listing/`: `ListingStatus`(`REGISTERED` · `LISTED` · `DELISTED`), `ListingModel`(`list(now)` 전이, 호가 단위 · 기준가 검증), `StockErrorCode` · `ListingNotFoundException`. `ListingModelTest` (Claude, 사용자 위임)
-- [x] 2. `infra/db/stock/V2__listing.sql`: `listing` 표(PK `symbol`, `tick_size > 0`, `reference_price > 0`, 기준가가 호가 단위의 배수, 상태와 `listed_at`의 짝을 CHECK로)와 시드 종목 10개를 `REGISTERED`로 넣는다. `infra/db/README.md`에 적용 명령을 더한다 (Claude, 사용자 위임. 홈서버 `trading_stock`에는 아직 적용하지 않았다)
+- [x] 2. `infra/db/stock/V2__listing.sql`: `listing` 표(PK `symbol`, `tick_size > 0`, `reference_price > 0`, 기준가가 호가 단위의 배수, 상태와 `listed_at`의 짝을 CHECK로)와 시드 종목 10개를 `REGISTERED`로 넣는다. `infra/db/README.md`에 적용 명령을 더한다 (Claude, 사용자 위임. 2026-11-22 홈서버 `trading_stock`에 `trading_app`으로 적용, `REGISTERED` 10행 확인)
 - [x] 3. `ListingTable`(`object … : Table("listing")`) + `toModel` / `assign` + 왕복 테스트 `ListingTableTest`(embedded-postgres). 상태는 `VARCHAR` + `enumerationByName` (Claude, 사용자 위임)
 - [x] 4. 영속 포트 · 어댑터: `ListingQueryPersistencePort`(`findBySymbol` · `findAllByStatus`) · `ListingCommandPersistencePort`(`applyListed`, 상태 조건부 갱신). 어댑터는 트랜잭션을 열지 않는다 (Claude, 사용자 위임)
 - [x] 5. 상장 UseCase와 핸들러: `ListRegisteredListingsUseCase` · `ListingCommandHandler`. `REGISTERED` 종목마다 `write { }` 하나로 `LISTED` 갱신. 이미 `LISTED`인 행은 건드리지 않는다 (다시 돌려도 이벤트가 또 나가지 않는다) (Claude, 사용자 위임)
