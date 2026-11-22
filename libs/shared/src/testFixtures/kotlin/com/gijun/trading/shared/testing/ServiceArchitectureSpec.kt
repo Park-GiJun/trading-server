@@ -11,7 +11,11 @@ abstract class ServiceArchitectureSpec(
     module: String,
     root: String,
 ) : FunSpec({
-        val files = Konsist.scopeFromModule(module, "main").files
+        val files =
+            Konsist
+                .scopeFromModule(module, "main")
+                .files
+                .filter { it.path.replace('\\', '/').contains("/src/main/") }
 
         fun under(pkg: String): List<KoFileDeclaration> =
             files.filter { file -> file.packagee?.name?.let { it == "$root.$pkg" || it.startsWith("$root.$pkg.") } == true }
