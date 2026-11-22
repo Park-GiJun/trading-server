@@ -1,0 +1,248 @@
+package com.gijun.trading.console.page
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.gijun.trading.console.Backend
+import com.gijun.trading.console.Router
+import com.gijun.trading.console.Session
+import com.gijun.trading.console.api.ApiException
+import com.gijun.trading.console.format.Format
+import com.gijun.trading.console.model.AccountSummary
+import com.gijun.trading.console.model.BookLevel
+import com.gijun.trading.console.model.Order
+import com.gijun.trading.console.model.OrderBook
+import com.gijun.trading.console.model.Side
+import com.gijun.trading.console.model.StockSummary
+import com.gijun.trading.console.model.Trade
+import com.gijun.trading.console.nav.Route
+import com.gijun.trading.console.ui.AppLink
+import com.gijun.trading.console.ui.Badge
+import com.gijun.trading.console.ui.Button
+import com.gijun.trading.console.ui.ButtonVariant
+import com.gijun.trading.console.ui.CandleChart
+import com.gijun.trading.console.ui.Card
+import com.gijun.trading.console.ui.Icon
+import com.gijun.trading.console.ui.Load
+import com.gijun.trading.console.ui.LoadView
+import com.gijun.trading.console.ui.PageHeader
+import com.gijun.trading.console.ui.Stat
+import com.gijun.trading.console.ui.StateBlock
+import com.gijun.trading.console.ui.Tone
+import com.gijun.trading.console.ui.directionClass
+import com.gijun.trading.console.ui.rememberLoad
+import com.gijun.trading.console.ui.toast
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.web.attributes.ButtonType
+import org.jetbrains.compose.web.attributes.type
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Table
+import org.jetbrains.compose.web.dom.Tbody
+import org.jetbrains.compose.web.dom.Td
+import org.jetbrains.compose.web.dom.Text
+import org.jetbrains.compose.web.dom.Th
+import org.jetbrains.compose.web.dom.Thead
+import org.jetbrains.compose.web.dom.Tr
+import org.jetbrains.compose.web.dom.Button as HtmlButton
+
+private const val BAR_SCALE = 100
+
+@Composable
+fun StockPage(symbol: String) {
+    val stock = rememberLoad(symbol) { Backend.api.stock(symbol) }
+    when (stock) {
+        is Load.Loading -> LoadView(stock, "종목을 불러오는 중") {}
+        is Load.Failed -> {
+            PageHeader("없는 종목", symbol)
+            Card {
+                StateBlock("circle-help", "이 코드의 종목이 없습니다", "종목 목록에서 다시 골라 주세요.") {
+                    Button("종목 목록", ButtonVariant.Primary, icon = "list") { Router.go(Route.MARKET_URL) }
+                }
+            }
+        }
+        is Load.Ready -> StockView(stock.value)
+    }
+}
+
+@Composable
+private fun StockView(stock: StockSummary) {
+    val listing = stock.listing
+    val symbol = listing.symbol
+    val draft = remember(symbol) { OrderDraft(stock.quote.lastPrice) }
+    val signedIn = Session.isSignedIn
+    val book = rememberLoad(symbol) { Backend.api.orderBook(symbol) }
+    val candles = rememberLoad(symbol) { Backend.api.candles(symbol) }
+    val trades = rememberLoad(symbol) { Backend.api.trades(symbol) }
+    val account =
+        rememberLoad(symbol, signedIn) {
+            if (signedIn) Backend.api.account() else AccountSummary(com.gijun.trading.console.model.Account(0, 0), emptyList())
+        }
+    val orders = rememberLoad(symbol, signedIn) { if (signedIn) Backend.api.orders() else emptyList() }
+
+    PageHeader(
+        title = listing.name,
+        sub = symbol,
+        lead = {
+            AppLink(Route.MARKET_URL, "page-back") {
+                Icon("chevron-left")
+                Span { Text("종목 목록") }
+            }
+        },
+    )
+    Div({ classes("quote-bar") }) {
+        Div({ classes("quote-price", directionClass(stock.change)) }) {
+            Span({ classes("quote-last") }) { Text(Format.won(stock.quote.lastPrice)) }
+            Span({ classes("quote-change") }) {
+                Text(Format.signedWon(stock.change) + "  " + Format.rate(stock.changeBasisPoints))
+            }
+        }
+        Div({ classes("stats") }) {
+            Stat("기준가", Format.won(listing.referencePrice))
+            Stat("시가", Format.won(stock.quote.dayOpen))
+            Stat("고가", Format.won(stock.quote.dayHigh))
+            Stat("저가", Format.won(stock.quote.dayLow))
+            Stat("거래량", Format.quantity(stock.quote.dayVolume))
+        }
+    }
+    Div({ classes("stock-layout") }) {
+        Div({ classes("stock-main") }) {
+            Card("1분 캔들") {
+                LoadView(candles, "차트를 불러오는 중") { CandleChart(it, listing.tickSize) }
+            }
+            Card("체결") {
+                LoadView(trades, "체결을 불러오는 중") { TradeTape(it) }
+            }
+        }
+        Card("호가", "stock-book") {
+            LoadView(book, "호가를 불러오는 중") { OrderBookView(it, stock) { price -> draft.priceText = price.toString() } }
+        }
+        Div({ classes("stock-side") }) {
+            Card("주문") { OrderForm(listing, draft, account) }
+            if (signedIn) {
+                Card("이 종목의 미체결 주문") {
+                    LoadView(orders, "주문을 불러오는 중") { all ->
+                        OpenOrders(all.filter { it.symbol == symbol && it.status.isActive })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderBookView(
+    book: OrderBook,
+    stock: StockSummary,
+    onPick: (Long) -> Unit,
+) {
+    val reference = stock.listing.referencePrice
+    val max = book.maxQuantity.coerceAtLeast(1)
+    Div({
+        classes("book")
+        attr("role", "group")
+        attr("aria-label", "호가. 줄을 누르면 주문 가격에 들어갑니다")
+    }) {
+        Div({ classes("book-head") }) {
+            Span { Text("가격") }
+            Span { Text("잔량") }
+        }
+        book.asks.sortedByDescending { it.price }.forEach { BookRow(it, "is-ask", reference, max, onPick) }
+        Div({ classes("book-last", directionClass(stock.change)) }) {
+            Span { Text(Format.number(stock.quote.lastPrice)) }
+            Span { Text(Format.rate(stock.changeBasisPoints)) }
+        }
+        book.bids.forEach { BookRow(it, "is-bid", reference, max, onPick) }
+    }
+}
+
+@Composable
+private fun BookRow(
+    level: BookLevel,
+    sideClass: String,
+    reference: Long,
+    max: Long,
+    onPick: (Long) -> Unit,
+) {
+    HtmlButton({
+        type(ButtonType.Button)
+        classes("book-row", sideClass)
+        attr("aria-label", "${Format.won(level.price)}, 잔량 ${Format.quantity(level.quantity)}. 주문 가격으로 넣기")
+        attr("style", "--book-fill: ${level.quantity * BAR_SCALE / max}%")
+        onClick { onPick(level.price) }
+    }) {
+        Span({ classes("book-price", directionClass(level.price - reference)) }) { Text(Format.number(level.price)) }
+        Span({ classes("book-quantity") }) {
+            if (level.ownQuantity > 0) Badge("내 주문 ${Format.number(level.ownQuantity)}", Tone.Info)
+            Text(Format.number(level.quantity))
+        }
+    }
+}
+
+@Composable
+private fun TradeTape(trades: List<Trade>) {
+    if (trades.isEmpty()) {
+        StateBlock("activity", "아직 체결이 없습니다", "체결이 나오면 최근 것부터 보입니다.")
+        return
+    }
+    Table({ classes("mini-table") }) {
+        Thead {
+            Tr {
+                Th { Text("시각") }
+                Th({ classes("is-numeric") }) { Text("체결가") }
+                Th({ classes("is-numeric") }) { Text("수량") }
+            }
+        }
+        Tbody {
+            trades.take(12).forEach { trade ->
+                Tr {
+                    Td { Text(Format.time(trade.executedAt)) }
+                    Td({ classes("is-numeric", if (trade.takerSide == Side.BUY) "is-up" else "is-down") }) {
+                        Text(Format.number(trade.price))
+                    }
+                    Td({ classes("is-numeric") }) { Text(Format.number(trade.quantity)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenOrders(orders: List<Order>) {
+    val scope = rememberCoroutineScope()
+    if (orders.isEmpty()) {
+        StateBlock("receipt", "미체결 주문이 없습니다", "호가창에 남은 주문이 여기에 보입니다.")
+        return
+    }
+    Table({ classes("mini-table") }) {
+        Thead {
+            Tr {
+                Th { Text("구분") }
+                Th({ classes("is-numeric") }) { Text("가격") }
+                Th({ classes("is-numeric") }) { Text("미체결") }
+                Th { Span({ classes("visually-hidden") }) { Text("취소") } }
+            }
+        }
+        Tbody {
+            orders.forEach { order ->
+                Tr {
+                    Td({ classes(if (order.side == Side.BUY) "is-up" else "is-down") }) { Text(order.side.label) }
+                    Td({ classes("is-numeric") }) { Text(Format.number(order.price)) }
+                    Td({ classes("is-numeric") }) { Text("${Format.number(order.remainingQuantity)} / ${Format.number(order.quantity)}") }
+                    Td({ classes("is-action") }) {
+                        Button("취소", ButtonVariant.DangerSoft, small = true) {
+                            scope.launch {
+                                try {
+                                    Backend.api.cancelOrder(order.orderId)
+                                    toast("주문을 취소했습니다", Tone.Success)
+                                } catch (e: ApiException) {
+                                    toast(e.message, Tone.Danger)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

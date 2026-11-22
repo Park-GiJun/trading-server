@@ -1,0 +1,12 @@
+.ds-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--ds-density-icon, 16px);
+  height: var(--ds-density-icon, 16px);
+  vertical-align: middle;
+  color: inherit;
+  stroke-width: 2;
+}
+.ds-icon-sm { width: 14px; height: 14px; }
+.ds-icon-lg { width: 20px; height: 20px; }
+.ds-icon-xl { width: 24px; height: 24px; }

@@ -1,0 +1,863 @@
+{
+  "$description": "생성 파일. 아이콘 이름 · 한국어 이름 · 묶음. 원본은 icons/catalog.json",
+  "source": {
+    "package": "lucide-static",
+    "version": "1.73.0",
+    "license": "ISC"
+  },
+  "groups": [
+    {
+      "id": "navigation",
+      "label": "탐색 · 레이아웃"
+    },
+    {
+      "id": "action",
+      "label": "동작"
+    },
+    {
+      "id": "status",
+      "label": "상태 · 알림"
+    },
+    {
+      "id": "data",
+      "label": "데이터 · 표"
+    },
+    {
+      "id": "time",
+      "label": "시간 · 일정"
+    },
+    {
+      "id": "people",
+      "label": "사람 · 소통"
+    },
+    {
+      "id": "infra",
+      "label": "서버 · 인프라"
+    },
+    {
+      "id": "dev",
+      "label": "개발 · AI"
+    },
+    {
+      "id": "life",
+      "label": "생활 · 커플"
+    }
+  ],
+  "icons": [
+    {
+      "name": "house",
+      "label": "홈",
+      "group": "navigation"
+    },
+    {
+      "name": "layout-dashboard",
+      "label": "대시보드",
+      "group": "navigation"
+    },
+    {
+      "name": "menu",
+      "label": "메뉴",
+      "group": "navigation"
+    },
+    {
+      "name": "panel-left",
+      "label": "사이드바",
+      "group": "navigation"
+    },
+    {
+      "name": "chevron-left",
+      "label": "왼쪽",
+      "group": "navigation"
+    },
+    {
+      "name": "chevron-right",
+      "label": "오른쪽",
+      "group": "navigation"
+    },
+    {
+      "name": "chevron-up",
+      "label": "위",
+      "group": "navigation"
+    },
+    {
+      "name": "chevron-down",
+      "label": "아래",
+      "group": "navigation"
+    },
+    {
+      "name": "chevrons-left",
+      "label": "처음",
+      "group": "navigation"
+    },
+    {
+      "name": "chevrons-right",
+      "label": "끝",
+      "group": "navigation"
+    },
+    {
+      "name": "arrow-left",
+      "label": "뒤로",
+      "group": "navigation"
+    },
+    {
+      "name": "arrow-right",
+      "label": "앞으로",
+      "group": "navigation"
+    },
+    {
+      "name": "arrow-up",
+      "label": "위 화살표",
+      "group": "navigation"
+    },
+    {
+      "name": "arrow-down",
+      "label": "아래 화살표",
+      "group": "navigation"
+    },
+    {
+      "name": "external-link",
+      "label": "새 창",
+      "group": "navigation"
+    },
+    {
+      "name": "ellipsis",
+      "label": "더 보기",
+      "group": "navigation"
+    },
+    {
+      "name": "ellipsis-vertical",
+      "label": "더 보기(세로)",
+      "group": "navigation"
+    },
+    {
+      "name": "grip-vertical",
+      "label": "끌어 옮기기",
+      "group": "navigation"
+    },
+    {
+      "name": "maximize-2",
+      "label": "크게",
+      "group": "navigation"
+    },
+    {
+      "name": "minimize-2",
+      "label": "작게",
+      "group": "navigation"
+    },
+    {
+      "name": "search",
+      "label": "검색",
+      "group": "action"
+    },
+    {
+      "name": "funnel",
+      "label": "필터",
+      "group": "action"
+    },
+    {
+      "name": "sliders-horizontal",
+      "label": "조건",
+      "group": "action"
+    },
+    {
+      "name": "settings",
+      "label": "설정",
+      "group": "action"
+    },
+    {
+      "name": "plus",
+      "label": "추가",
+      "group": "action"
+    },
+    {
+      "name": "minus",
+      "label": "빼기",
+      "group": "action"
+    },
+    {
+      "name": "x",
+      "label": "닫기",
+      "group": "action"
+    },
+    {
+      "name": "check",
+      "label": "확인",
+      "group": "action"
+    },
+    {
+      "name": "pencil",
+      "label": "수정",
+      "group": "action"
+    },
+    {
+      "name": "trash-2",
+      "label": "삭제",
+      "group": "action"
+    },
+    {
+      "name": "copy",
+      "label": "복사",
+      "group": "action"
+    },
+    {
+      "name": "save",
+      "label": "저장",
+      "group": "action"
+    },
+    {
+      "name": "download",
+      "label": "내려받기",
+      "group": "action"
+    },
+    {
+      "name": "upload",
+      "label": "올리기",
+      "group": "action"
+    },
+    {
+      "name": "refresh-cw",
+      "label": "새로고침",
+      "group": "action"
+    },
+    {
+      "name": "rotate-ccw",
+      "label": "되돌리기",
+      "group": "action"
+    },
+    {
+      "name": "share-2",
+      "label": "공유",
+      "group": "action"
+    },
+    {
+      "name": "link",
+      "label": "링크",
+      "group": "action"
+    },
+    {
+      "name": "eye",
+      "label": "보기",
+      "group": "action"
+    },
+    {
+      "name": "eye-off",
+      "label": "숨기기",
+      "group": "action"
+    },
+    {
+      "name": "lock",
+      "label": "잠금",
+      "group": "action"
+    },
+    {
+      "name": "lock-open",
+      "label": "잠금 해제",
+      "group": "action"
+    },
+    {
+      "name": "log-in",
+      "label": "로그인",
+      "group": "action"
+    },
+    {
+      "name": "log-out",
+      "label": "로그아웃",
+      "group": "action"
+    },
+    {
+      "name": "power",
+      "label": "전원",
+      "group": "action"
+    },
+    {
+      "name": "play",
+      "label": "실행",
+      "group": "action"
+    },
+    {
+      "name": "pause",
+      "label": "일시 정지",
+      "group": "action"
+    },
+    {
+      "name": "square",
+      "label": "정지",
+      "group": "action"
+    },
+    {
+      "name": "printer",
+      "label": "인쇄",
+      "group": "action"
+    },
+    {
+      "name": "send",
+      "label": "보내기",
+      "group": "action"
+    },
+    {
+      "name": "info",
+      "label": "정보",
+      "group": "status"
+    },
+    {
+      "name": "triangle-alert",
+      "label": "경고",
+      "group": "status"
+    },
+    {
+      "name": "circle-alert",
+      "label": "주의",
+      "group": "status"
+    },
+    {
+      "name": "circle-check",
+      "label": "성공",
+      "group": "status"
+    },
+    {
+      "name": "circle-x",
+      "label": "실패",
+      "group": "status"
+    },
+    {
+      "name": "circle-help",
+      "label": "도움말",
+      "group": "status"
+    },
+    {
+      "name": "bell",
+      "label": "알림",
+      "group": "status"
+    },
+    {
+      "name": "bell-off",
+      "label": "알림 끔",
+      "group": "status"
+    },
+    {
+      "name": "loader-circle",
+      "label": "불러오는 중",
+      "group": "status"
+    },
+    {
+      "name": "ban",
+      "label": "금지",
+      "group": "status"
+    },
+    {
+      "name": "shield-check",
+      "label": "보호됨",
+      "group": "status"
+    },
+    {
+      "name": "shield-alert",
+      "label": "보안 경고",
+      "group": "status"
+    },
+    {
+      "name": "table",
+      "label": "표",
+      "group": "data"
+    },
+    {
+      "name": "sheet",
+      "label": "시트",
+      "group": "data"
+    },
+    {
+      "name": "columns-3",
+      "label": "열",
+      "group": "data"
+    },
+    {
+      "name": "rows-3",
+      "label": "행",
+      "group": "data"
+    },
+    {
+      "name": "arrow-up-down",
+      "label": "정렬",
+      "group": "data"
+    },
+    {
+      "name": "arrow-down-wide-narrow",
+      "label": "내림차순",
+      "group": "data"
+    },
+    {
+      "name": "arrow-up-narrow-wide",
+      "label": "오름차순",
+      "group": "data"
+    },
+    {
+      "name": "list",
+      "label": "목록",
+      "group": "data"
+    },
+    {
+      "name": "list-checks",
+      "label": "체크 목록",
+      "group": "data"
+    },
+    {
+      "name": "list-tree",
+      "label": "트리",
+      "group": "data"
+    },
+    {
+      "name": "hash",
+      "label": "번호",
+      "group": "data"
+    },
+    {
+      "name": "sigma",
+      "label": "합계",
+      "group": "data"
+    },
+    {
+      "name": "percent",
+      "label": "비율",
+      "group": "data"
+    },
+    {
+      "name": "chart-line",
+      "label": "선 차트",
+      "group": "data"
+    },
+    {
+      "name": "chart-column",
+      "label": "막대 차트",
+      "group": "data"
+    },
+    {
+      "name": "chart-pie",
+      "label": "원 차트",
+      "group": "data"
+    },
+    {
+      "name": "activity",
+      "label": "활동",
+      "group": "data"
+    },
+    {
+      "name": "trending-up",
+      "label": "상승",
+      "group": "data"
+    },
+    {
+      "name": "trending-down",
+      "label": "하락",
+      "group": "data"
+    },
+    {
+      "name": "gauge",
+      "label": "게이지",
+      "group": "data"
+    },
+    {
+      "name": "file-text",
+      "label": "문서",
+      "group": "data"
+    },
+    {
+      "name": "file-spreadsheet",
+      "label": "엑셀",
+      "group": "data"
+    },
+    {
+      "name": "folder",
+      "label": "폴더",
+      "group": "data"
+    },
+    {
+      "name": "paperclip",
+      "label": "첨부",
+      "group": "data"
+    },
+    {
+      "name": "calendar",
+      "label": "달력",
+      "group": "time"
+    },
+    {
+      "name": "calendar-days",
+      "label": "일정",
+      "group": "time"
+    },
+    {
+      "name": "calendar-range",
+      "label": "기간",
+      "group": "time"
+    },
+    {
+      "name": "clock",
+      "label": "시각",
+      "group": "time"
+    },
+    {
+      "name": "history",
+      "label": "이력",
+      "group": "time"
+    },
+    {
+      "name": "timer",
+      "label": "타이머",
+      "group": "time"
+    },
+    {
+      "name": "hourglass",
+      "label": "대기",
+      "group": "time"
+    },
+    {
+      "name": "sun",
+      "label": "라이트",
+      "group": "time"
+    },
+    {
+      "name": "moon",
+      "label": "다크",
+      "group": "time"
+    },
+    {
+      "name": "user",
+      "label": "사용자",
+      "group": "people"
+    },
+    {
+      "name": "users",
+      "label": "사용자들",
+      "group": "people"
+    },
+    {
+      "name": "user-round-cog",
+      "label": "계정 관리",
+      "group": "people"
+    },
+    {
+      "name": "mail",
+      "label": "메일",
+      "group": "people"
+    },
+    {
+      "name": "message-square",
+      "label": "메시지",
+      "group": "people"
+    },
+    {
+      "name": "message-circle",
+      "label": "댓글",
+      "group": "people"
+    },
+    {
+      "name": "star",
+      "label": "즐겨찾기",
+      "group": "people"
+    },
+    {
+      "name": "bookmark",
+      "label": "북마크",
+      "group": "people"
+    },
+    {
+      "name": "store",
+      "label": "매장",
+      "group": "people"
+    },
+    {
+      "name": "building-2",
+      "label": "회사",
+      "group": "people"
+    },
+    {
+      "name": "shopping-cart",
+      "label": "주문",
+      "group": "people"
+    },
+    {
+      "name": "receipt",
+      "label": "영수증",
+      "group": "people"
+    },
+    {
+      "name": "credit-card",
+      "label": "결제",
+      "group": "people"
+    },
+    {
+      "name": "wallet",
+      "label": "지갑",
+      "group": "people"
+    },
+    {
+      "name": "package",
+      "label": "상품",
+      "group": "people"
+    },
+    {
+      "name": "truck",
+      "label": "배송",
+      "group": "people"
+    },
+    {
+      "name": "server",
+      "label": "서버",
+      "group": "infra"
+    },
+    {
+      "name": "hard-drive",
+      "label": "디스크",
+      "group": "infra"
+    },
+    {
+      "name": "cpu",
+      "label": "CPU",
+      "group": "infra"
+    },
+    {
+      "name": "memory-stick",
+      "label": "메모리",
+      "group": "infra"
+    },
+    {
+      "name": "thermometer",
+      "label": "온도",
+      "group": "infra"
+    },
+    {
+      "name": "network",
+      "label": "네트워크",
+      "group": "infra"
+    },
+    {
+      "name": "container",
+      "label": "컨테이너",
+      "group": "infra"
+    },
+    {
+      "name": "box",
+      "label": "패키지",
+      "group": "infra"
+    },
+    {
+      "name": "database",
+      "label": "데이터베이스",
+      "group": "infra"
+    },
+    {
+      "name": "cloud",
+      "label": "클라우드",
+      "group": "infra"
+    },
+    {
+      "name": "globe",
+      "label": "웹",
+      "group": "infra"
+    },
+    {
+      "name": "wifi",
+      "label": "연결",
+      "group": "infra"
+    },
+    {
+      "name": "wifi-off",
+      "label": "연결 끊김",
+      "group": "infra"
+    },
+    {
+      "name": "plug",
+      "label": "연동",
+      "group": "infra"
+    },
+    {
+      "name": "webhook",
+      "label": "웹훅",
+      "group": "infra"
+    },
+    {
+      "name": "workflow",
+      "label": "흐름",
+      "group": "infra"
+    },
+    {
+      "name": "zap",
+      "label": "성능",
+      "group": "infra"
+    },
+    {
+      "name": "monitor",
+      "label": "모니터",
+      "group": "infra"
+    },
+    {
+      "name": "smartphone",
+      "label": "휴대폰",
+      "group": "infra"
+    },
+    {
+      "name": "scroll-text",
+      "label": "로그",
+      "group": "infra"
+    },
+    {
+      "name": "terminal",
+      "label": "터미널",
+      "group": "dev"
+    },
+    {
+      "name": "code",
+      "label": "코드",
+      "group": "dev"
+    },
+    {
+      "name": "braces",
+      "label": "JSON",
+      "group": "dev"
+    },
+    {
+      "name": "bug",
+      "label": "버그",
+      "group": "dev"
+    },
+    {
+      "name": "git-branch",
+      "label": "브랜치",
+      "group": "dev"
+    },
+    {
+      "name": "git-commit-horizontal",
+      "label": "커밋",
+      "group": "dev"
+    },
+    {
+      "name": "git-pull-request",
+      "label": "PR",
+      "group": "dev"
+    },
+    {
+      "name": "git-merge",
+      "label": "병합",
+      "group": "dev"
+    },
+    {
+      "name": "bot",
+      "label": "봇",
+      "group": "dev"
+    },
+    {
+      "name": "sparkles",
+      "label": "AI",
+      "group": "dev"
+    },
+    {
+      "name": "brain",
+      "label": "모델",
+      "group": "dev"
+    },
+    {
+      "name": "image",
+      "label": "이미지",
+      "group": "dev"
+    },
+    {
+      "name": "book-open",
+      "label": "위키",
+      "group": "dev"
+    },
+    {
+      "name": "notebook-pen",
+      "label": "작업 기록",
+      "group": "dev"
+    },
+    {
+      "name": "pen-line",
+      "label": "글쓰기",
+      "group": "dev"
+    },
+    {
+      "name": "flame",
+      "label": "연속 기록",
+      "group": "dev"
+    },
+    {
+      "name": "key-round",
+      "label": "토큰",
+      "group": "dev"
+    },
+    {
+      "name": "test-tube-diagonal",
+      "label": "테스트",
+      "group": "dev"
+    },
+    {
+      "name": "rocket",
+      "label": "배포",
+      "group": "dev"
+    },
+    {
+      "name": "package-check",
+      "label": "빌드 성공",
+      "group": "dev"
+    },
+    {
+      "name": "heart",
+      "label": "하트",
+      "group": "life"
+    },
+    {
+      "name": "gift",
+      "label": "기념일",
+      "group": "life"
+    },
+    {
+      "name": "map-pin",
+      "label": "장소",
+      "group": "life"
+    },
+    {
+      "name": "map",
+      "label": "지도",
+      "group": "life"
+    },
+    {
+      "name": "camera",
+      "label": "사진",
+      "group": "life"
+    },
+    {
+      "name": "images",
+      "label": "갤러리",
+      "group": "life"
+    },
+    {
+      "name": "coffee",
+      "label": "카페",
+      "group": "life"
+    },
+    {
+      "name": "utensils",
+      "label": "맛집",
+      "group": "life"
+    },
+    {
+      "name": "plane",
+      "label": "여행",
+      "group": "life"
+    },
+    {
+      "name": "ticket",
+      "label": "할 것",
+      "group": "life"
+    },
+    {
+      "name": "party-popper",
+      "label": "축하",
+      "group": "life"
+    },
+    {
+      "name": "cake",
+      "label": "생일",
+      "group": "life"
+    }
+  ]
+}
