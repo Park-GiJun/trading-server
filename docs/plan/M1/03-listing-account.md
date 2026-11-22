@@ -25,11 +25,12 @@
 
 - [x] 1. 도메인 `domain/listing/`: `ListingStatus`(`REGISTERED` · `LISTED` · `DELISTED`), `ListingModel`(`list(now)` 전이, 호가 단위 · 기준가 검증), `StockErrorCode` · `ListingNotFoundException`. `ListingModelTest` (Claude, 사용자 위임)
 - [x] 2. `infra/db/stock/V2__listing.sql`: `listing` 표(PK `symbol`, `tick_size > 0`, `reference_price > 0`, 기준가가 호가 단위의 배수, 상태와 `listed_at`의 짝을 CHECK로)와 시드 종목 10개를 `REGISTERED`로 넣는다. `infra/db/README.md`에 적용 명령을 더한다 (Claude, 사용자 위임. 홈서버 `trading_stock`에는 아직 적용하지 않았다)
-- [ ] 3. `ListingTable`(`object … : Table("listing")`) + `toModel` / `assign` + 왕복 테스트 `ListingTableTest`(embedded-postgres). 상태는 `VARCHAR` + `enumerationByName`
-- [ ] 4. 영속 포트 · 어댑터: `ListingQueryPersistencePort`(단건, `LISTED` 목록, `REGISTERED` 목록) · `ListingCommandPersistencePort`(상태 조건부 갱신). 어댑터는 트랜잭션을 열지 않는다
-- [ ] 5. 상장 UseCase와 핸들러: `REGISTERED` 종목마다 `write { }` 하나로 `LISTED` 갱신. 이미 `LISTED`인 행은 건드리지 않는다 (다시 돌려도 이벤트가 또 나가지 않는다)
-- [ ] 6. 상장 이벤트: 5와 같은 트랜잭션에서 `ListingListedV1`을 outbox에 넣는다. 키 `symbol`, `eventId = listing-listed:<symbol>`. 모델 → 페이로드 변환은 domain 밖에서 한다
-- [ ] 7. 조회: `GET /api/stocks`(`LISTED`만) · `GET /api/stocks/{symbol}`(없거나 형식이 틀리면 404 `LISTING_NOT_FOUND`). 현재가 · 당일 시고저 · 거래량은 M2라 응답에서 `null`이다
+- [x] 3. `ListingTable`(`object … : Table("listing")`) + `toModel` / `assign` + 왕복 테스트 `ListingTableTest`(embedded-postgres). 상태는 `VARCHAR` + `enumerationByName` (Claude, 사용자 위임)
+- [x] 4. 영속 포트 · 어댑터: `ListingQueryPersistencePort`(`findBySymbol` · `findAllByStatus`) · `ListingCommandPersistencePort`(`applyListed`, 상태 조건부 갱신). 어댑터는 트랜잭션을 열지 않는다 (Claude, 사용자 위임)
+- [x] 5. 상장 UseCase와 핸들러: `ListRegisteredListingsUseCase` · `ListingCommandHandler`. `REGISTERED` 종목마다 `write { }` 하나로 `LISTED` 갱신. 이미 `LISTED`인 행은 건드리지 않는다 (다시 돌려도 이벤트가 또 나가지 않는다) (Claude, 사용자 위임)
+- [x] 6. 상장 이벤트: 5와 같은 트랜잭션에서 `ListingListedV1`을 outbox에 넣는다(`ListingCommandMessagePort.appendListed`). 키 `symbol`, `eventId = listing-listed:<symbol>`. 모델 → 페이로드 변환은 메시지 어댑터가 한다 (Claude, 사용자 위임)
+- [x] 6-1. 상장 UseCase를 부르는 입구: `ListingStartupAdapter`가 `ApplicationReadyEvent`에서 한 번 부른다 (F001 §8.1). outbox relay(01-8)가 없어 이벤트는 outbox에 쌓이기만 한다 (Claude, 사용자 위임)
+- [x] 7. 조회: `GET /api/stocks`(`LISTED`만) · `GET /api/stocks/{symbol}`(`LISTED`가 아니거나 없거나 형식이 틀리면 404 `LISTING_NOT_FOUND`). 응답은 종목 값(`symbol` · `name` · `tickSize` · `referencePrice` · `listedAt`)이고, 현재가 · 당일 시고저 · 거래량은 M2에서 필드를 더한다 (Claude, 사용자 위임)
 
 **account-service**
 
@@ -46,7 +47,6 @@
 
 | # | 항목 | 제안 | 어디에 | 막는 단계 |
 |---|---|---|---|---|
-| 2 | 상장을 언제 실행하나 | 기동이 끝났을 때 한 번 (`REGISTERED`가 없으면 아무것도 하지 않는다). 새 종목은 마이그레이션을 더하고 재기동한다 | F001 §8.1 | 5 |
 | 3 | `account_event.seq`를 매기는 방법 | 계좌마다 1부터 증가. `account.version`으로 같은 계좌의 동시 쓰기를 막는다 | F001 §5.2 | 8 |
 | 4 | 시드 수량을 설정에 두는 이름 | `trading.account.grant.cash`(10,000,000) · `trading.account.grant.quantity-per-listing`(100) | F001 §8.1 | 13 |
 

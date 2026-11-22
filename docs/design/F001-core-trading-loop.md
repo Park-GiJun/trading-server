@@ -293,7 +293,7 @@ sequenceDiagram
 
 - 시드는 **현금 10,000,000원 + 상장 종목마다 100주**다. 시작 주식의 `costBasis`는 `referencePrice × 100`. 값은 `config-repo/account-service.yml`에 둔다.
 - 계좌를 연 뒤 상장된 종목은 이미 있는 계좌에 주지 않는다.
-- 상장: `stock-service`가 `REGISTERED` 종목을 찾아 `LISTED`로 바꾸고 `stock.listing.listed.v1`을 outbox에 같은 트랜잭션으로 넣는다. 마이그레이션은 행만 넣고 이벤트를 만들지 않는다.
+- 상장: `stock-service`가 `REGISTERED` 종목을 찾아 `LISTED`로 바꾸고 `stock.listing.listed.v1`을 outbox에 같은 트랜잭션으로 넣는다. 마이그레이션은 행만 넣고 이벤트를 만들지 않는다. 상장은 `stock-service`가 기동을 마쳤을 때 한 번 실행한다. `REGISTERED`가 없으면 아무것도 하지 않는다. 종목을 더하려면 마이그레이션을 더하고 재기동한다.
 
 ### 8.2 주문 → 대금 묶기 → 호가창 → 체결 → 정산
 

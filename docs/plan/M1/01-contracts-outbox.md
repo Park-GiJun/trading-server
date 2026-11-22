@@ -14,12 +14,12 @@
 ## 단계
 
 - [x] 1. 공유 값 타입 `contracts/vo/`: `Symbol` · `Side` · `OrderType` (F001 §3). `SymbolTest` · `SideTest` · `OrderTypeTest` (사용자, 테스트는 Claude)
-- [ ] 2. 페이로드 `contracts/message/`: `UserRegisteredV1` · `ListingListedV1`
+- [x] 2. 페이로드 `contracts/message/`: `UserRegisteredV1` · `ListingListedV1` (스냅샷 테스트 포함)
 - [ ] 3. 페이로드: `OrderPlacedV1` · `HoldPlacedV1` · `HoldRejectedV1`(+ 거절 사유 enum) · `OrderSubmittedV1` · `CancelRequestedV1`
 - [ ] 4. 페이로드: `TradeExecutedV1` · `OrderCancelledV1` · `BookChangedV1`(+ 호가 한 줄 타입)
 - [ ] 5. `ContractSnapshotTest`와 `src/test/resources/snapshots/<topic>.json` 10개: 직렬화 = 스냅샷, 스냅샷 → 원래 값, 모르는 필드 무시, 필수 필드 누락 · `null` 실패, `eventId`가 F001 §7 규칙과 같고 64자 이하
 - [x] 6. outbox relay 설계를 ADR로 적는다: [ADR-0007](../../adr/0007-outbox-relay.md) (Claude)
-- [ ] 7. `libs/shared`: `OutboxTable` + outbox 기록 포트 · 어댑터(같은 트랜잭션 안에서 호출), 왕복 테스트 `OutboxTableTest`(embedded-postgres)
+- [x] 7. `libs/shared`: `OutboxTable` + `OutboxAppender`(같은 트랜잭션 안에서 호출, 빈으로 등록), `OutboxTableTest`(embedded-postgres). 포트는 서비스마다 `<Agg>CommandMessagePort`로 두고 그 어댑터가 `OutboxAppender`를 쓴다 (첫 예: stock `ListingCommandMessagePort`)
 - [ ] 8. `libs/shared`: outbox relay (`id` 순으로 읽기 → `KafkaTemplate.send()` ack 대기 → `sent_at` 기록). 실패 때 건너뛰지 않는 것을 테스트로 고정. `config-repo/application.yml`에 `trading.outbox.poll-interval` · `batch-size`
 - [ ] 9. `libs/shared`: `ProcessedEventTable` + 멱등 기록 포트 · 어댑터. 중복은 `ConstraintViolations.nameOf(e)`로 PK 이름을 보고 판별. `ProcessedEventTableTest`
 - [ ] 10. `libs/shared` 공통 Kafka 기반 점검: `AckMode.MANUAL`, `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`, 인프라 예외는 DLT로 보내지 않는 분류가 `TradingKafkaAutoConfiguration`에 있는지 확인하고 없는 것을 더한다
