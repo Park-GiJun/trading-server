@@ -31,7 +31,7 @@
 - [x] 14. 배포 구성: `frontend/Dockerfile`(Gradle 빌드 → nginx) · `nginx.conf`(SPA fallback, `ds` · `fonts` 캐시) · `.dockerignore`. `../reserve-server/frontend` 를 따른다. `deploy/docker-compose.yml` 에 `console`(`127.0.0.1:19530:80`, 64m) 을 넣었다. 로컬 Docker 로 이미지를 빌드하고 띄워 응답을 확인했다
 - [x] 15. Jenkins: `Jenkinsfile` 의 `SERVICE` 선택지에 `console` 을 더했다
 - [x] 15-1. 종목 대표 이미지: FLUX 로 10장을 만들어 `resources/listings/<SYMBOL>.webp`(256px)로 넣고 `Avatar` 가 보여 준다. `Listing.imagePath`, `infra/db/stock/V3__listing_image.sql`(`listing.image_path`), F001 §5.5
-- [ ] 16. 홈서버에 올린다: PR 을 머지한 뒤 Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 돌리고 `trading-console` 이 뜨는지 본다. 밖에서 들어오는 길(홈서버 앞단)을 잇는다
+- [ ] 16. 홈서버에 올린다: PR 을 머지한 뒤 Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 돌리고 `trading-console` 이 뜨는지 본다. 그 뒤 `deploy/nginx/sub.gijun.net.conf` 를 홈서버 nginx 에 적용해 `sub.gijun.net` 을 19530 으로 돌린다 (지금은 reserve-server 콘솔 19430 을 가리킨다)
 
 ## 확인 기준
 

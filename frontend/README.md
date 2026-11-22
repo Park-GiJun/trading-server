@@ -22,6 +22,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
 Jenkins 잡 `trading-server` 에서는 `SERVICE=console` 을 고른다.
+공개 주소는 `https://sub.gijun.net` 이다. 호스트 nginx 설정의 정본은 `deploy/nginx/sub.gijun.net.conf` 이다.
 
 ## 화면
 

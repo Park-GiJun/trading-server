@@ -17,7 +17,7 @@
 - **화면 배치는 토스증권 웹을 참고한다**: 사이드바 없이 상단 바에 메뉴를 두고, 종목 목록은 순위 · 이름 · 현재가 · 등락률의 넓은 줄, 종목 화면은 큰 현재가 아래 차트 · 호가 · 주문 3단이다. 호가는 가격을 가운데 두고 매도 잔량을 왼쪽, 매수 잔량을 오른쪽에 둔다. 배치만 참고하고 색 · 로고 · 글꼴은 디자인 시스템 것을 쓴다.
 - **상승 · 하락 색은 앱의 의미 변수로 둔다**: 상승 · 매수는 `--ds-color-status-danger-*`(빨강), 하락 · 매도는 `--ds-color-status-info-*`(파랑). 국내 시세 화면의 관례다. 디자인 시스템에 값을 더하지 않고 `styles.css` 의 `--tc-*` 가 기존 토큰을 가리킨다.
 - 밀도는 디자인 시스템 기본값(comfortable)이다. `<ds-grid>` 만 자기 기본값인 compact 로 그린다. 개발 서버 포트는 19530 이다.
-- **배포는 `trading-console` 컨테이너 하나다** (`frontend/Dockerfile`: Gradle 로 번들 → nginx). compose 프로젝트 `trading` 의 `console` 서비스이고 호스트에는 `127.0.0.1:19530` 만 연다. `reserve-server` 의 콘솔과 같은 모양이다. 밖에서 들어오는 길은 홈서버의 앞단이 맡고 이 저장소는 정하지 않는다.
+- **배포는 `trading-console` 컨테이너 하나다** (`frontend/Dockerfile`: Gradle 로 번들 → nginx). compose 프로젝트 `trading` 의 `console` 서비스이고 호스트에는 `127.0.0.1:19530` 만 연다. `reserve-server` 의 콘솔과 같은 모양이다. 밖에서는 `https://sub.gijun.net` 으로 들어온다. `sub` 는 홈서버의 "현재 서브프로젝트" 슬롯이고 `reserve-server` 콘솔에서 넘겨받는다. 호스트 nginx 가 TLS 를 끝내고 통째로 넘긴다 (`deploy/nginx/sub.gijun.net.conf`, 사람이 적용).
 
 ## 대안
 - **React + Vite**: 프로필의 다른 선택지다. 이 저장소는 Kotlin 한 언어로 맞추고, 모델 · 규칙을 백엔드와 같은 말로 쓰는 쪽을 골랐다.
