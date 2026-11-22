@@ -16,7 +16,7 @@
 - 홈서버 DB 5개와 롤 `trading_app`을 만들고 `V1__init.sql`을 적용했다(DB · 표 소유자 `trading_app`). 개발 PC에서 `user` · `account` · `order` · `engine` · `stock`을 이 DB로 띄워 `/actuator/health` 200과 Eureka 등록을 확인했다.
 - 스캐폴드 때 확인하지 못했던 Kafka 연결 · gateway의 `lb://` 라우팅 · docker compose 기동은 9단계에서 홈서버로 확인했다 (아래 "9단계 확인 결과").
 - **없는 것**: outbox 공통 코드(`V1__init.sql`에 표만 있다), 콘솔.
-- gateway 라우트(`/api/users/**` · `/api/auth/**` · `/api/accounts/**` · `/api/orders/**` · `/api/stocks/**`)는 잠정이다. F001에서 정한다.
+- gateway 라우트(`/api/users/**` · `/api/auth/**` · `/api/accounts/**` · `/api/orders/**` · `/api/stocks/**`)는 [F001 §6](../../design/F001-core-trading-loop.md)의 진입점 표와 같다.
 
 ## 단계
 
@@ -26,7 +26,7 @@
 - [x] 4. 빈 서비스 6개(`user` 19510 · `account` 19512 · `order` 19514 · `engine` 19516 · `stock` 19518 · `bot` 19520): 앱 클래스 · 로컬 `application.yml` · `config-repo/<svc>-service.yml` · 패키지 뼈대, 실제 DB로 기동 확인. Konsist 규칙은 `libs/shared` testFixtures의 `ServiceArchitectureSpec` 하나에 두고 서비스마다 `<Svc>ArchitectureTest`가 상속한다 (Claude, 사용자 위임)
 - [x] 5. 홈서버에 DB 5개(`trading_user` · `trading_account` · `trading_order` · `trading_engine` · `trading_stock`)와 롤 `trading_app` 생성, `V1__init.sql` 적용 (`infra/db/README.md`). `deploy/.env` 작성 (Claude 실행 · 기록)
 - [x] 6. gateway: `lb://` 라우트는 있다. JWT 검증 필터 + `X-User-*` 주입 · 클라이언트 `X-User-*` 제거. 서명 방식은 [ADR-0004](../../adr/0004-jwt-es256-gateway-verification.md)(Accepted, ES256 · 공개키 env `JWT_PUBLIC_KEY`) (사용자)
-- [x] 7. 토픽: [F001 §7](../../design/F001-core-trading-loop.md)(Draft)의 이벤트 계약이 확정되면 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
+- [x] 7. 토픽: [F001 §7](../../design/F001-core-trading-loop.md)의 이벤트 계약대로 `TradingTopics`와 `create-topics.sh`의 `TOPICS`에 같은 파티션 수로 더하고, 서비스가 `RequiredTopics`로 기동 때 검증한다 (사용자)
 - [x] 8. 배포: `deploy/docker-compose.yml`은 있다(플랫폼 3 + 서비스 6, 호스트 노출은 gateway `127.0.0.1:19501`, `mem_limit`, 플랫폼 healthcheck). Jenkins 잡 `trading-server`와 Secret file `trading-server-env` 등록 (사용자)
 - [x] 9. 확인: 전 서비스가 Eureka에 등록, gateway `/actuator/health` 200과 도커 네트워크 안에서 각 서비스 `/actuator/health` UP, gateway의 `/api/**` 요청이 서비스까지 닿는지, DB 5개 접속, trace 한 줄이 Tempo에 뜨고 Loki에서 `traceId`로 묶이는지 (사용자 실행, Claude 기록)
 

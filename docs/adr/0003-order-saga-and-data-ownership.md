@@ -1,6 +1,6 @@
 # ADR-0003. 돈은 account, 주문 상태는 order, 체결은 engine이 갖고 주문은 사가로 흐른다
 
-- 상태: Proposed · 2026-11-19
+- 상태: Accepted · 2026-11-22
 - 관련: [F001 §4 · §7 · §8](../design/F001-core-trading-loop.md), [ADR-0002](0002-discovery-and-config-server.md), [ADR-0006](0006-engine-output-order-absorbed-by-quantity.md), `CLAUDE.md` "가장 중요한 규칙 1 · 2"
 
 ## 맥락

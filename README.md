@@ -2,9 +2,9 @@
 
 모의 주식 거래 MSA. 계좌 · 주문 · 체결 · 시세를 내 서비스가 소유하고, 시장 참여자를 흉내 내는 봇이 주문을 낸다. 학습 · 포트폴리오 프로젝트다. 실제 증권사에 주문을 보내지 않는다.
 
-> **상태: 골격만 있다.** 도메인 코드와 도메인 설계(F001)는 아직 없다. 진행 상황은 [docs/plan/M0-bootstrap.md](docs/plan/M0-bootstrap.md).
+> **상태: 골격과 설계가 있다.** 핵심 루프 설계는 [F001](docs/design/F001-core-trading-loop.md)이고, 도메인 코드는 M1에서 쓴다. 진행 상황은 [docs/plan/M1-core-loop.md](docs/plan/M1-core-loop.md).
 
-## 구성 (잠정)
+## 구성
 
 | 모듈 | 포트 | DB | 역할 |
 |---|---|---|---|
@@ -51,6 +51,7 @@ Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gat
 | 문서 | 내용 |
 |---|---|
 | `CLAUDE.md` | 코드를 만질 때 지키는 규칙 |
+| `docs/design/` | 기능 설계. F001은 핵심 루프(경계 · 데이터 · 이벤트 계약 · 불변식) |
 | `docs/adr/` | 되돌리기 어려운 결정 |
 | `docs/plan/` | 마일스톤 계획과 진행 상황 |
 | `infra/db/README.md` | DB · 롤 생성과 마이그레이션 적용 순서 |

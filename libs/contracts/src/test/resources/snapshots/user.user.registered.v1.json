@@ -1,0 +1,11 @@
+{
+  "eventId": "user-registered:0192f0c4-7a1e-7000-8000-000000000001",
+  "eventType": "user.user.registered",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "user-service",
+  "payload": {
+    "userId": "0192f0c4-7a1e-7000-8000-000000000001",
+    "registeredAt": "2026-11-22T03:00:00.120Z"
+  }
+}
