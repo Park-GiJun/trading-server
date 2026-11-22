@@ -9,11 +9,12 @@ import com.gijun.trading.stock.domain.listing.model.ListingFixtures
 import com.gijun.trading.stock.shared.domain.exception.ListingNotFoundException
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import org.springframework.test.web.reactive.server.WebTestClient
 
 class ListingWebAdapterTest :
     FunSpec({
-        val listedA = ListingResult.from(ListingFixtures.listed(symbol = "TRDA"))
+        val listedA = ListingResult.from(ListingFixtures.listed(symbol = "TRDA", imagePath = "/listings/TRDA.webp"))
         val listedB = ListingResult.from(ListingFixtures.listed(symbol = "TRDB"))
         val asked = mutableListOf<GetListingQuery>()
         val getListings =
@@ -55,9 +56,15 @@ class ListingWebAdapterTest :
                 .isEqualTo(12340)
                 .jsonPath("$.data[0].listedAt")
                 .isEqualTo("2026-11-22T03:00:00.123456Z")
+                .jsonPath("$.data[0].imagePath")
+                .isEqualTo("/listings/TRDA.webp")
                 .jsonPath("$.data[1].symbol")
                 .isEqualTo("TRDB")
-                .jsonPath("$.error")
+                .jsonPath("$.data[1]")
+                .value<Map<String, Any?>> { second ->
+                    second.containsKey("imagePath") shouldBe true
+                    second["imagePath"] shouldBe null
+                }.jsonPath("$.error")
                 .doesNotExist()
         }
 

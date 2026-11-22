@@ -21,7 +21,7 @@ class ListingTableTest :
         test("넣은 종목을 symbol 로 찾으면 모델과 같다") {
             TestDatabase.migrated("stock").use { db ->
                 val registered = ListingFixtures.registered()
-                val listed = ListingFixtures.listed(symbol = "TRDB")
+                val listed = ListingFixtures.listed(symbol = "TRDB", imagePath = "/listings/TRDB.webp")
                 db.transactions.write {
                     ListingTable.insert { ListingTable.assign(it, registered) }
                     ListingTable.insert { ListingTable.assign(it, listed) }
@@ -44,13 +44,14 @@ class ListingTableTest :
 
                 seeds.size shouldBe 10
                 seeds.map { it.symbol.value } shouldBeSortedBy { it }
+                seeds.forEach { it.imagePath shouldBe "/listings/${it.symbol.value}.webp" }
                 db.transactions.read { query.findAllByStatus(ListingStatus.LISTED) } shouldBe emptyList()
             }
         }
 
         test("REGISTERED 종목에 상장을 반영하면 LISTED 로 읽히고 다른 컬럼은 그대로다") {
             TestDatabase.migrated("stock").use { db ->
-                val registered = ListingFixtures.registered()
+                val registered = ListingFixtures.registered(imagePath = "/listings/TRDA.webp")
                 db.transactions.write { ListingTable.insert { ListingTable.assign(it, registered) } }
                 val listed = registered.list(ListingFixtures.LISTED_AT)
 

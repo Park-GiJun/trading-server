@@ -15,6 +15,7 @@ object ListingTable : Table("listing") {
     val referencePrice = long("reference_price")
     val status = enumerationByName<ListingStatus>("status", 16)
     val listedAt = instant("listed_at").nullable()
+    val imagePath = varchar("image_path", 200).nullable()
 
     override val primaryKey = PrimaryKey(symbol)
 
@@ -26,6 +27,7 @@ object ListingTable : Table("listing") {
             referencePrice = row[referencePrice],
             status = row[status],
             listedAt = row[listedAt],
+            imagePath = row[imagePath],
         )
 
     fun assign(
@@ -36,6 +38,7 @@ object ListingTable : Table("listing") {
         statement[name] = model.name
         statement[tickSize] = model.tickSize
         statement[referencePrice] = model.referencePrice
+        statement[imagePath] = model.imagePath
         assignStatus(statement, model)
     }
 
