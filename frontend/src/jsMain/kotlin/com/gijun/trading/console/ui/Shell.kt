@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
 import com.gijun.trading.console.Router
@@ -13,6 +14,7 @@ import com.gijun.trading.console.Theme
 import com.gijun.trading.console.nav.MenuItem
 import com.gijun.trading.console.nav.Route
 import kotlinx.browser.document
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Footer
 import org.jetbrains.compose.web.dom.Header
@@ -31,6 +33,7 @@ fun Shell(
     route: Route,
     content: @Composable () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(route) {
         document.title = "${route.title} · $APP_NAME 콘솔"
@@ -86,7 +89,21 @@ fun Shell(
         }
         if (Backend.DEMO_MODE) {
             Footer({ classes("shell-foot") }) {
-                P({ classes("shell-note") }) { Text("더미 데이터로 동작합니다. 새로고침하면 처음 상태로 돌아갑니다.") }
+                P({ classes("shell-note") }) {
+                    Text("더미 데이터로 동작합니다. 주문과 잔고는 이 브라우저에 남고, 시세는 새로고침하면 처음부터 다시 움직입니다.")
+                }
+                Button("처음 상태로 되돌리기", ButtonVariant.Ghost, icon = "rotate-ccw", small = true) {
+                    scope.launch {
+                        val agreed =
+                            confirm(
+                                title = "처음 상태로 되돌리기",
+                                message = "이 브라우저에 남긴 주문 · 잔고 · 원장을 지우고 시드 현금과 주식으로 다시 시작합니다.",
+                                confirmText = "되돌리기",
+                                tone = Tone.Danger,
+                            )
+                        if (agreed) Backend.reset()
+                    }
+                }
             }
         }
     }

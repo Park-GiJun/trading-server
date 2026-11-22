@@ -21,8 +21,9 @@ import com.gijun.trading.console.model.Trade
 import kotlin.random.Random
 
 class DemoExchange(
-    seed: Int,
+    private val seed: Int,
     startAt: Long,
+    restored: DemoSnapshot? = null,
 ) {
     private val random = Random(seed)
     private val markets = DemoListings.ALL.associate { it.symbol to MarketState(it) }
@@ -33,13 +34,28 @@ class DemoExchange(
     private var reservedCash = 0L
     private var orderCount = 0
 
+    var revision = 0L
+        private set
+
     init {
-        record(LedgerType.GRANT, null, GRANT_CASH, 0, GRANT_REFERENCE, startAt)
+        val kept = restored?.takeIf { it.version == DemoSnapshot.VERSION && it.seed == seed && it.isConsistent() }
+        if (kept != null) {
+            availableCash = kept.availableCash
+            reservedCash = kept.reservedCash
+            orderCount = kept.orderCount
+            kept.holdings.forEach { holdings[it.symbol] = it }
+            orders += kept.orders
+            ledger += kept.ledger
+        } else {
+            record(LedgerType.GRANT, null, GRANT_CASH, 0, GRANT_REFERENCE, startAt)
+        }
         markets.values.forEach { market ->
             val listing = market.listing
-            holdings[listing.symbol] =
-                Holding(listing.symbol, GRANT_QUANTITY, 0, listing.referencePrice * GRANT_QUANTITY)
-            record(LedgerType.GRANT, listing.symbol, 0, GRANT_QUANTITY, GRANT_REFERENCE, startAt)
+            if (kept == null) {
+                holdings[listing.symbol] =
+                    Holding(listing.symbol, GRANT_QUANTITY, 0, listing.referencePrice * GRANT_QUANTITY)
+                record(LedgerType.GRANT, listing.symbol, 0, GRANT_QUANTITY, GRANT_REFERENCE, startAt)
+            }
             val firstBucket = startAt / MINUTE_MILLIS * MINUTE_MILLIS - HISTORY_MINUTES * MINUTE_MILLIS
             repeat(HISTORY_MINUTES) { minute ->
                 repeat(HISTORY_TRADES_PER_MINUTE) { index ->
@@ -89,6 +105,18 @@ class DemoExchange(
 
     fun orders(): List<Order> = orders.toList().asReversed()
 
+    fun snapshot(): DemoSnapshot =
+        DemoSnapshot(
+            version = DemoSnapshot.VERSION,
+            seed = seed,
+            availableCash = availableCash,
+            reservedCash = reservedCash,
+            orderCount = orderCount,
+            holdings = holdings.values.toList(),
+            orders = orders.toList(),
+            ledger = ledger.toList(),
+        )
+
     fun placeOrder(
         request: PlaceOrderRequest,
         now: Long,
@@ -96,6 +124,7 @@ class DemoExchange(
         val market = market(request.symbol)
         OrderRules.violation(market.listing, request.price, request.quantity)?.let { throw ApiException("INVALID_ORDER", it) }
         orderCount += 1
+        revision += 1
         val order =
             Order(
                 orderId = "demo-" + orderCount.toString().padStart(ORDER_ID_DIGITS, '0'),
@@ -129,6 +158,7 @@ class DemoExchange(
         val order = orders.firstOrNull { it.orderId == orderId } ?: throw ApiException("ORDER_NOT_FOUND", "주문을 찾을 수 없습니다")
         if (!order.status.isActive) throw ApiException("ORDER_NOT_CANCELLABLE", "이미 끝난 주문은 취소할 수 없습니다")
         val remaining = order.remainingQuantity
+        revision += 1
         when (order.side) {
             Side.BUY -> {
                 val amount = order.price * remaining
@@ -242,6 +272,7 @@ class DemoExchange(
     ) {
         val order = order(orderId)
         val filled = order.filledQuantity + quantity
+        revision += 1
         val status = if (filled + order.cancelledQuantity == order.quantity) OrderStatus.FILLED else OrderStatus.PARTIALLY_FILLED
         replace(order.copy(filledQuantity = filled, status = status, updatedAt = now))
         val holding = holding(order.symbol)

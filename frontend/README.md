@@ -23,13 +23,16 @@
 | `/account` | 현금, 보유 종목, 원장 | 필요 |
 | `/login` | 로그인 · 가입 (더미) | - |
 
+주문 · 잔고 · 원장은 브라우저 `localStorage`(`trading-demo-state`)에 남는다. 시세는 새로고침마다 같은 seed 로 다시 시작한다. 화면 아래 "처음 상태로 되돌리기"로 지운다.
+로그인은 형식만 보는 더미이고 `trading-demo-user` 에 이메일을 둔다.
+
 ## 구조
 
 | 위치 | 담는 것 |
 |---|---|
 | `commonMain/.../model` · `format` · `nav` | 모델, 주문 규칙, 숫자 · 시각 포맷, 라우트 |
 | `commonMain/.../api` | `TradingApi` 인터페이스. 화면은 이것만 부른다 |
-| `commonMain/.../demo` | `DemoExchange`(더미 거래소) · 시드 종목 |
+| `commonMain/.../demo` | `DemoExchange`(더미 거래소) · 시드 종목 · `DemoSnapshot`(계좌 쪽 저장본) |
 | `jsMain/.../ui` | 디자인 시스템을 감싼 공통 부품 (`DsGrid`, `Button`, `Avatar`, `Shell`, `CandleChart`) |
 | `jsMain/.../page` | 화면 |
 | `jsMain/resources/ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물. 직접 고치지 않는다 |

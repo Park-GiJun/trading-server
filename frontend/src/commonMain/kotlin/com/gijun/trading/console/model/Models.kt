@@ -1,5 +1,7 @@
 package com.gijun.trading.console.model
 
+import kotlinx.serialization.Serializable
+
 enum class Side(
     val label: String,
 ) {
@@ -90,6 +92,7 @@ data class Trade(
     val executedAt: Long,
 )
 
+@Serializable
 data class Order(
     val orderId: String,
     val symbol: String,
@@ -113,6 +116,7 @@ data class Account(
     val totalCash: Long get() = availableCash + reservedCash
 }
 
+@Serializable
 data class Holding(
     val symbol: String,
     val availableQuantity: Long,
@@ -129,6 +133,7 @@ data class AccountSummary(
     val holdings: List<Holding>,
 )
 
+@Serializable
 data class LedgerEntry(
     val sequence: Long,
     val type: LedgerType,
