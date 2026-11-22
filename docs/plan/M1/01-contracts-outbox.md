@@ -13,7 +13,7 @@
 
 ## 단계
 
-- [ ] 1. 공유 값 타입 `contracts/vo/`: `Symbol` · `Side` · `OrderType` (F001 §3). `SymbolTest`
+- [x] 1. 공유 값 타입 `contracts/vo/`: `Symbol` · `Side` · `OrderType` (F001 §3). `SymbolTest` · `SideTest` · `OrderTypeTest` (사용자, 테스트는 Claude)
 - [ ] 2. 페이로드 `contracts/message/`: `UserRegisteredV1` · `ListingListedV1`
 - [ ] 3. 페이로드: `OrderPlacedV1` · `HoldPlacedV1` · `HoldRejectedV1`(+ 거절 사유 enum) · `OrderSubmittedV1` · `CancelRequestedV1`
 - [ ] 4. 페이로드: `TradeExecutedV1` · `OrderCancelledV1` · `BookChangedV1`(+ 호가 한 줄 타입)

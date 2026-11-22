@@ -1,4 +1,6 @@
 package com.gijun.trading.contracts.vo
 
-class Side {
+enum class Side {
+    BUY,
+    SELL,
 }
