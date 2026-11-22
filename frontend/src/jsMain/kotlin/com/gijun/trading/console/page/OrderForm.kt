@@ -59,6 +59,7 @@ fun OrderForm(
     listing: Listing,
     draft: OrderDraft,
     account: Load<AccountSummary>,
+    onPlaced: () -> Unit = {},
 ) {
     if (!Session.isSignedIn) {
         StateBlock("lock", "로그인하면 주문할 수 있습니다", "종목과 시세는 로그인 없이 볼 수 있습니다.") {
@@ -93,7 +94,10 @@ fun OrderForm(
                 try {
                     val order = Backend.api.placeOrder(PlaceOrderRequest(listing.symbol, draft.side, price, quantity))
                     announce(order)
-                    if (order.status != OrderStatus.REJECTED) draft.quantityText = ""
+                    if (order.status != OrderStatus.REJECTED) {
+                        draft.quantityText = ""
+                        onPlaced()
+                    }
                 } catch (e: ApiException) {
                     toast(e.message, Tone.Danger)
                 } finally {

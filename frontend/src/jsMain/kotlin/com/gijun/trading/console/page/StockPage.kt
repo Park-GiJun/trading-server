@@ -1,8 +1,12 @@
 package com.gijun.trading.console.page
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
 import com.gijun.trading.console.Router
 import com.gijun.trading.console.Session
@@ -24,6 +28,7 @@ import com.gijun.trading.console.ui.ButtonVariant
 import com.gijun.trading.console.ui.CandleChart
 import com.gijun.trading.console.ui.Card
 import com.gijun.trading.console.ui.Icon
+import com.gijun.trading.console.ui.IconButton
 import com.gijun.trading.console.ui.Load
 import com.gijun.trading.console.ui.LoadView
 import com.gijun.trading.console.ui.PageHeader
@@ -33,6 +38,8 @@ import com.gijun.trading.console.ui.Tone
 import com.gijun.trading.console.ui.directionClass
 import com.gijun.trading.console.ui.rememberLoad
 import com.gijun.trading.console.ui.toast
+import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.type
@@ -46,9 +53,11 @@ import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Th
 import org.jetbrains.compose.web.dom.Thead
 import org.jetbrains.compose.web.dom.Tr
+import org.w3c.dom.HTMLElement
 import org.jetbrains.compose.web.dom.Button as HtmlButton
 
 private const val BAR_SCALE = 100
+private const val SHEET_MEDIA = "(max-width: 768px)"
 private const val BASIS_POINTS = 10_000L
 
 @Composable
@@ -82,6 +91,16 @@ private fun StockView(stock: StockSummary) {
             if (signedIn) Backend.api.account() else AccountSummary(com.gijun.trading.console.model.Account(0, 0), emptyList())
         }
     val orders = rememberLoad(symbol, signedIn) { if (signedIn) Backend.api.orders() else emptyList() }
+    var sheetOpen by remember(symbol) { mutableStateOf(false) }
+    val closeSheet = {
+        if (sheetOpen) {
+            sheetOpen = false
+            document.querySelector(".order-bar .ds-button").unsafeCast<HTMLElement?>()?.focus()
+        }
+    }
+    LaunchedEffect(sheetOpen) {
+        if (sheetOpen) document.querySelector(".order-sheet-close .ds-button").unsafeCast<HTMLElement?>()?.focus()
+    }
 
     Div({ classes("stock-head") }) {
         AppLink(Route.MARKET_URL, "page-back") {
@@ -119,16 +138,56 @@ private fun StockView(stock: StockSummary) {
             }
         }
         Card("호가", "stock-book") {
-            LoadView(book, "호가를 불러오는 중") { OrderBookView(it, stock) { price -> draft.priceText = price.toString() } }
+            LoadView(book, "호가를 불러오는 중") {
+                OrderBookView(it, stock) { price ->
+                    draft.priceText = price.toString()
+                    if (window.matchMedia(SHEET_MEDIA).matches) sheetOpen = true
+                }
+            }
         }
         Div({ classes("stock-side") }) {
-            Card("주문") { OrderForm(listing, draft, account) }
+            HtmlButton({
+                type(ButtonType.Button)
+                classes("order-sheet-backdrop")
+                if (sheetOpen) classes("is-open")
+                attr("aria-label", "주문 닫기")
+                attr("tabindex", "-1")
+                onClick { closeSheet() }
+            })
+            Div({
+                classes("order-sheet")
+                if (sheetOpen) {
+                    classes("is-open")
+                    attr("role", "dialog")
+                    attr("aria-modal", "true")
+                    attr("aria-label", "${listing.name} 주문")
+                }
+                onKeyDown { if (it.key == "Escape" && sheetOpen) closeSheet() }
+            }) {
+                Card("주문", actions = {
+                    Span({ classes("order-sheet-close") }) { IconButton("x", "주문 닫기") { closeSheet() } }
+                }) { OrderForm(listing, draft, account) { closeSheet() } }
+            }
             if (signedIn) {
                 Card("이 종목의 미체결 주문") {
                     LoadView(orders, "주문을 불러오는 중") { all ->
                         OpenOrders(all.filter { it.symbol == symbol && it.status.isActive })
                     }
                 }
+            }
+        }
+    }
+    Div({ classes("order-bar") }) {
+        Side.entries.forEach { side ->
+            Button(
+                label = side.label,
+                variant = ButtonVariant.Primary,
+                large = true,
+                block = true,
+                extraClass = if (side == Side.BUY) "order-submit-buy" else "order-submit-sell",
+            ) {
+                draft.side = side
+                sheetOpen = true
             }
         }
     }
