@@ -1,6 +1,6 @@
 # M0. 저장소 골격 · 부트스트랩
 
-> 상태: In Progress · 작성: 2026-11-18 · 관련: [ADR-0001](../adr/0001-inherit-reserve-server-skeleton.md) · [ADR-0002](../adr/0002-discovery-and-config-server.md). 선행: 없음
+> 상태: Done · 작성: 2026-11-18 · 관련: [ADR-0001](../adr/0001-inherit-reserve-server-skeleton.md) · [ADR-0002](../adr/0002-discovery-and-config-server.md). 선행: 없음
 
 ## 목표
 
@@ -13,7 +13,7 @@
 - [x] `config-server` · `discovery-server`가 뜨고, gateway와 빈 서비스 6개(`user` · `account` · `order` · `engine` · `stock` · `bot`)가 설정을 받아 Eureka에 등록되고 자기 DB에 붙어 기동한다 (도메인 로직 없이 health만).
 - [x] gateway가 Eureka 이름(`lb://<svc>-service`)으로 각 서비스에 라우팅한다. JWT를 검증하고 `X-User-*`를 주입한다.
 - [x] 홈서버에 DB 5개와 롤 `trading_app`이 있고 `V1__init.sql`이 적용돼 있다.
-- [ ] `docs/design/F001`이 있다: 서비스 경계, 데이터 소유, 이벤트 계약, 정합성 불변식, 마일스톤.
+- [x] `docs/design/F001`이 있다: 서비스 경계, 데이터 소유, 이벤트 계약, 정합성 불변식, 마일스톤.
 - [x] 배포: Jenkins 잡과 Secret file로 홈서버에 올라가고, trace 한 줄이 Tempo에 보인다.
 
 ## 단계 파일
@@ -24,16 +24,11 @@
 
 ## 먼저 정할 설계 (코드보다 문서)
 
-F001 초안([F001-core-trading-loop.md](../design/F001-core-trading-loop.md), Draft)과 ADR-0003 · ADR-0005(Proposed)에 아래 항목의 제안을 적었다. 사용자가 확정하면 F001을 Accepted로 바꾸고 이 표에서 지운다.
+[F001](../design/F001-core-trading-loop.md) · ADR-0003 · ADR-0005가 Accepted다 (2026-11-22). F001 §12에 남은 미결은 막는 마일스톤의 계획 파일에서 다룬다 ([M1](M1-core-loop.md)).
 
-| # | 항목 | 제안이 있는 곳 | 막는 단계 |
+| # | 항목 | 어디에 | 막는 단계 |
 |---|---|---|---|
-| 1 | 핵심 루프: 가상 종목을 직접 상장, 지정가 주문(M1) · 시장가(M3), 가격은 체결로만 만든다 | F001 §2 | M1 |
-| 2 | 서비스 경계와 데이터 소유, 이벤트 계약, 주문 → 대금 묶기 → 체결 → 정산 사가, 엔진의 DB | F001 §4 · §5 · §7 · §8, ADR-0003 · ADR-0005 | M1, 01의 토픽 |
-| 4 | 가격 · 평균 단가: 가격 · 금액은 `Long` 원, 평균 단가는 저장하지 않고 `costBasis / quantity`로 계산 | F001 §2 | M1 |
-| 5 | 봇: 일반 회원으로 gateway API를 쓴다, 시드는 사람과 같다, 노이즈 트레이더 전략 | F001 §8.4 | M2 |
-
-결정이 나면 표의 문서를 먼저 고치고 이 표에서 지운다.
+| - | 없음 | - | - |
 
 ## M0에서 하지 않는 것
 
