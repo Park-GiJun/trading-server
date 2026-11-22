@@ -84,8 +84,27 @@ fun DsGrid(
     )
     val mounted = element
     DisposableEffect(mounted, rows) {
-        if (mounted != null) mounted.asDynamic().rows = rows.toTypedArray()
+        if (mounted != null) applyRows(mounted.asDynamic(), rows.toTypedArray(), rowKey)
         onDispose { }
+    }
+}
+
+private fun applyRows(
+    grid: dynamic,
+    next: Array<Any>,
+    rowKey: String,
+) {
+    val signature = JSON.stringify(next)
+    if (grid.appliedRows == signature) return
+    grid.appliedRows = signature
+    val current: Array<dynamic> = grid.rows
+    val sameKeys = current.size == next.size && next.indices.all { current[it][rowKey] == next[it].asDynamic()[rowKey] }
+    if (sameKeys && next.isNotEmpty()) {
+        val assign: dynamic = js("Object.assign")
+        next.forEachIndexed { index, row -> assign(current[index], row) }
+        grid.resetChanges()
+    } else {
+        grid.rows = next
     }
 }
 
