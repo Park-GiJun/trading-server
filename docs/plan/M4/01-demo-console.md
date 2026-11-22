@@ -2,15 +2,18 @@
 
 > 근거: [ADR-0008](../../adr/0008-console-frontend-kmp-compose-html.md) · [F001 §2 · §6 · §8.2 · §8.3](../../design/F001-core-trading-loop.md) · `frontend/README.md`. 선행: 없음.
 > 끝나면: 백엔드 없이 콘솔의 모든 화면을 눌러 볼 수 있고, 개발 서버와 컨테이너로 띄울 수 있다.
-> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14·15).
+> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14~17) → 다듬기(18~20) → 사이드바 · 아이콘 · 종목 50개(21~23) → 배포(24 · 25).
 
 ## 현황 (2026-11-22, Claude · 사용자 위임)
 
-- 브랜치 `wt-console-frontend`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-frontend`.
-- `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 26개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7).
-- 1~16 단계가 끝났다. 콘솔은 `https://sub.gijun.net` 에 올라가 있다. 남은 것은 17(Jenkins 경로 확인)이다.
+- 브랜치 `wt-console-next`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-next`. 1~16 단계는 `wt-console-frontend` 에서 했고 master 에 들어갔다.
+- `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 35개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7 · `SymbolListTest` 4 · `PortfolioTest` 3 · `DemoListingsTest` 2).
+- 1~16 · 18~23 단계가 끝났다. 남은 것은 17(Jenkins 경로 확인)과 24 · 25(배포 · V4 적용)다. `https://sub.gijun.net` 에는 아직 16단계의 빌드(상단 바, 종목 10개)가 떠 있다.
 - 개발 서버(`jsBrowserDevelopmentRun`, 19530)와 배포 번들(임시 정적 서버, SPA fallback) 둘 다 헤드리스 크롬(CDP)으로 확인했다: 다섯 화면의 직접 주소 · 새로고침, 매수 · 매도의 대기와 즉시 체결, 일부 체결 뒤 취소, 잔고 부족 때 폼 잠금, 가입, 로그아웃 뒤 보호 화면, 모바일 주문 시트, 키보드만으로 로그인 → 주문 → 취소, 새로고침 뒤 주문 · 잔고 유지. 콘솔 오류 0건. 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침 없음.
-- **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 크롬 밖의 브라우저(Firefox · Safari), 명암비 측정. 모바일 주문 시트는 초점을 가두지 않는다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
+- 배포 번들을 Playwright 의 Chromium 159 · Firefox 159 · WebKit 27.2(모두 Windows 헤드리스)로 확인했다: 다섯 화면 로드, 콘솔 오류 0건, 1440px · 1024px · 390px 가로 넘침 없음, 종목 50줄과 그림 50장 · 아이콘 4개 응답, 주문 → 미체결 배지 → 취소, 별표 → 사이드바 관심 종목 → 관심 종목만 보기, 등락 필터 · 현재가 정렬, 사이드바 종목 찾기(Enter 로 이동) · 최근 본 종목, 390px 의 주문 시트와 사이드바 서랍(초점 가두기 · 초점 복귀 · 배경 스크롤 잠금 · 메뉴를 고르면 닫힘), 라이트 · 다크의 글자 명암비(WCAG AA: 4.5, 큰 글자 3). 세 브라우저의 결과가 같다.
+- 종목이 50개가 된 뒤: 시작 주식의 평가 금액이 약 1억 5,500만 원이다(종목마다 100주, 현금 시드는 1,000만 원 그대로). 크로미움에서 종목 목록 · 계좌 화면을 6초씩 보는 동안 50ms 를 넘는 작업(long task)은 0건이었다. 계좌 화면의 보유 종목 표는 높이를 고정해 안에서 스크롤한다.
+- **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 실제 Safari(macOS · iOS). WebKit 은 Playwright 의 Windows 빌드로만 봤고, macOS Safari 는 기본 설정에서 Tab 이 버튼에 서지 않아 초점 순서가 다를 수 있다. 사이드바 종목 찾기의 한글 조합 중 Enter 는 코드로만 막았고 실제 한글 입력기로는 눌러 보지 않았다. 명암비는 글자만 쟀다: 화면에 떠 있는 글자와 줄 hover(종목 줄 · 그리드 줄 · 호가 줄 · 메뉴 · 사이드바 종목 줄)까지이고, 입력 칸의 placeholder, 비활성 글자, 아이콘 · 테두리 · 초점 고리(비텍스트 3:1), 토스트 · 확인창은 재지 않았다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
+- **디자인 시스템에 알릴 것** (0.3.0, 라이트): `--ds-color-text-tertiary`(`#6f7379`)는 `--ds-color-bg-page`(`#f2f7fe`) 위에서 4.43:1, `--ds-color-bg-hover` · `--ds-color-bg-sunken`(`#ecf1f7`) 위에서 4.2:1 로 본문 글자 기준 4.5 에 못 미친다. `--ds-color-bg-surface` 위에서는 넘는다. 다크는 미달이 없다. 콘솔은 `ds/` 를 고치지 않고 그 자리의 글자를 `--ds-color-text-secondary` 로 바꿨다.
 
 ## 단계
 
@@ -34,6 +37,14 @@
 - [x] 16. 홈서버에 올렸다 (2026-11-22, Claude · 사용자 위임): master `fe2a58b` 의 `frontend/` · `deploy/` 를 홈서버 `~/deploy-src/trading-server` 로 보내 compose 프로젝트 `trading` 의 `console` 만 빌드 · 기동했다(Jenkins 는 로그인 정보가 없어 쓰지 않았다). `deploy/nginx/sub.gijun.net.conf` 를 적용해 `https://sub.gijun.net` 이 19530 을 가리킨다. 앞 설정은 `/etc/nginx/sites-available/sub.gijun.net.bak-reserve-19430` 에 있다. 공개 주소에서 종목 목록 · 그림 10장 · 주문 · 새로고침 뒤 주문 유지, 콘솔 오류 0건을 확인했다
 - [x] 16-1. 주소를 넘겨준 reserve-server 를 내렸다 (2026-11-22, 사용자 지시): compose 프로젝트 `reserve` 의 컨테이너 3개(`reserve-console` · `reserve-api-gateway` · `reserve-catalog-service`)와 `reserve-net`. 이미지와 DB 는 남겼다
 - [ ] 17. Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 한 번 돌려 Jenkins 경로로도 같은 컨테이너가 올라오는지 본다.
+- [x] 18. 모바일 주문 시트의 초점 가두기: Tab · Shift+Tab 이 시트 안에서 돌고, 닫으면 연 요소(매수 · 매도 버튼, 호가 줄)로 초점이 돌아가고, 열려 있는 동안 배경이 스크롤되지 않는다(`html.is-sheet-open`). 세 브라우저에서 Tab 16번 · Shift+Tab 16번 동안 초점이 시트 밖으로 나가지 않았다
+- [x] 19. 명암비 측정: 라이트에서 `--ds-color-text-tertiary` 가 페이지 배경(4.43:1)과 hover 배경(4.2:1) 위에 놓인 네 곳(`.shell-note` · `.stock-symbol` · `.rank-symbol` · `.cell-symbol`)이 미달이라 `--ds-color-text-secondary` 로 바꿨다. 바꾼 뒤 라이트 · 다크, 다섯 화면과 hover 에서 미달 0건
+- [x] 20. 크롬 밖 브라우저: Playwright 의 Firefox 159 · WebKit 27.2 에서 다섯 화면, 주문 → 취소, 주문 시트, 명암비가 Chromium 과 같다. 콘솔 오류 0건, 가로 넘침 없음. 확인 스크립트는 저장소에 넣지 않았다
+- [x] 21. 배치를 상단 바에서 사이드바로 바꿨다 (사용자 요청, ADR-0008): 종목 찾기, 주 메뉴와 미체결 주문 수, 내 자산 요약, 관심 종목(별표, `localStorage`), 최근 본 종목(5개), 로그인 상태 · 테마 전환. 768px 이하에서는 상단 바의 메뉴 버튼으로 여는 서랍이고 주문 시트와 같은 초점 가두기를 쓴다. 종목 목록에 현재가 정렬, 등락 필터, 관심 종목만 보기를 더했다. WebKit 은 Tab 이 링크에 서지 않아 "첫 요소에서 뒤로 가면 끝으로" 방식의 가두기가 뚫려서, Tab 을 직접 받아 다음 요소로 옮기는 방식으로 바꿨다. 목록 줄을 종목 코드로 묶어(`key`) 순서가 바뀌어도 그림과 초점이 종목을 따라간다
+- [x] 22. 앱 아이콘을 콘솔 전용 그림으로 바꿨다: FLUX.2-klein 으로 후보 넷을 만들어 16 · 32px 로 줄여 밝은 · 회색 · 어두운 바탕에서 보고, 세 바탕 모두에서 막대 셋이 보이는 라벤더 바탕 안을 골랐다. `resources/icons/` 에 32 · 192 · 512px 와 apple-touch-icon, 지시문 `prompts.json`. `index.html` 의 link 와 사이드바 브랜드 마크가 쓴다. 디자인 시스템 공용 아이콘 `icon.png` 는 지웠다
+- [x] 23. 가상 종목을 40개 더해 50개로 했다: `DemoListings`, 그림 40장(`listings/<SYMBOL>.webp`, 지시문은 `prompts.json`), `infra/db/stock/V4__more_listings.sql`, F001 §5.5. 호가 단위는 10원 23 · 50원 12 · 100원 5개이고 기준가는 1,070원~113,500원이다. 로컬 임시 PostgreSQL 16 에 V1~V4 를 한 트랜잭션씩 올려 50행 · 전부 `REGISTERED` · 그림 경로 50개를 확인했고, symbol · 이름 · 호가 단위 · 기준가가 `DemoListings` 와 같은지 대조했다. 저장본 버전을 2 로 올려 종목 10개 때의 저장본은 버린다
+- [ ] 24. 21~23 을 홈서버에 올린다. 2026-11-22 에 브랜치 `wt-console-next` 의 커밋 `c7f30b1` 의 `frontend/` · `deploy/` 를 홈서버 `~/deploy-src/trading-server` 에 풀어 두는 데까지 했다(덮어쓰기만 해서 지운 파일 `icon.png` 가 그 폴더에 남아 있다. 쓰이지 않는다). **이미지 빌드와 컨테이너 기동은 하지 못했다**: Claude 세션의 권한 검사가 홈서버의 `docker compose build · up` 을 막았다. 16단계 때 쓴 env 파일(`~/deploy-src/trading.env`)도 남아 있지 않다. `deploy/docker-compose.yml` 이 `DB_USERNAME` 등을 필수로 읽어, `console` 만 올릴 때도 env 파일이 있어야 한다. 사람이 할 일: 홈서버에서 `cd ~/deploy-src/trading-server && docker compose -f deploy/docker-compose.yml --env-file <env> build --build-arg APP_VERSION=c7f30b1 console && docker compose -f deploy/docker-compose.yml --env-file <env> up -d --no-deps console`. 올린 뒤 공개 주소에서 사이드바, 종목 50줄과 그림 50장, 새 favicon, 주문 한 건, 콘솔 오류 0건을 본다
+- [ ] 25. `infra/db/stock/V4__more_listings.sql` 을 홈서버 `trading_stock` 에 `trading_app` 으로 적용한다(`psql -v ON_ERROR_STOP=1 -1`). **적용하지 않았다**: `trading_app` 접속 정보를 Claude 세션이 갖고 있지 않고, 서버의 설정에서 꺼내 쓰는 것은 권한 검사가 막았다. 적용 전 조회(행 수, 상태별 개수, `image_path` 열)도 하지 못했다. 적용 뒤 확인할 것: 50행, 새 40행이 `REGISTERED`, symbol 이 `DemoListings` 와 같다. 새 종목은 `stock-service` 가 다음에 기동할 때 상장된다. 2026-11-22 현재 `trading-stock-service` 는 떠 있고(2일째), gateway 의 `GET /api/stocks` 는 404(`NOT_FOUND`)를 돌려줘 종목 수를 세지 못했다
 
 ## 확인 기준
 
@@ -42,4 +53,5 @@
 - 주문 → 체결 → 취소 뒤: 묶인 현금 = 미체결 매수의 `가격 × 미체결 수량` 합, 계좌 화면의 총 자산 = 현금 + 평가 금액
 - 브라우저 콘솔 오류 0건
 - `styles.css` 에 hex · rgb 와 토큰 밖 색이 없다. `.kt` 에 주석이 없다
-- 라이트 · 다크, 1440px · 390px 에서 가로 넘침이 없다
+- 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침이 없다
+- `DemoListings` 와 `infra/db/stock/V*.sql` 의 시드 종목이 같다

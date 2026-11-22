@@ -1,0 +1,14 @@
+{
+  "model": "FLUX.2-klein-9B",
+  "seed": 4242,
+  "steps": 4,
+  "cfgScale": 1,
+  "size": 512,
+  "output": "icon-32 · icon-192 · icon-512 은 모서리를 둥글린 png, apple-touch-icon 은 180px 로 모서리를 그대로 둔 png",
+  "items": [
+    {
+      "file": "icon",
+      "prompt": "cute 3D clay style app icon of three chunky rounded candlestick chart bars rising from left to right, two red and one blue, big bold simple shapes filling the frame, single object centered, soft rounded chunky shapes, red and blue colors, flat solid pastel lavender background, soft studio lighting, minimal, high contrast, no text"
+    }
+  ]
+}

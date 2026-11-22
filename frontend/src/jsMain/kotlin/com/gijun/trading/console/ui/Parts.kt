@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
 import com.gijun.trading.console.Router
+import com.gijun.trading.console.Watchlist
 import com.gijun.trading.console.api.ApiException
 import com.gijun.trading.console.model.Listing
 import org.jetbrains.compose.web.attributes.ButtonType
@@ -172,14 +173,33 @@ fun Button(
 fun IconButton(
     icon: String,
     label: String,
+    extraClass: String? = null,
+    expanded: Boolean? = null,
+    controls: String? = null,
     onClick: () -> Unit,
 ) {
     HtmlButton({
         classes("ds-button", "ds-button-ghost", "ds-button-icon")
+        if (extraClass != null) classes(extraClass)
         type(ButtonType.Button)
         attr("aria-label", label)
+        if (expanded != null) attr("aria-expanded", expanded.toString())
+        if (controls != null) attr("aria-controls", controls)
         onClick { onClick() }
     }) { Icon(icon) }
+}
+
+@Composable
+fun StarButton(listing: Listing) {
+    val starred = Watchlist.contains(listing.symbol)
+    HtmlButton({
+        classes("ds-button", "ds-button-ghost", "ds-button-icon", "star-button")
+        type(ButtonType.Button)
+        attr("aria-pressed", starred.toString())
+        attr("aria-label", "${listing.name} 관심 종목")
+        attr("title", if (starred) "관심 종목에서 빼기" else "관심 종목에 넣기")
+        onClick { Watchlist.toggle(listing.symbol) }
+    }) { Icon("star") }
 }
 
 @Composable
@@ -215,10 +235,12 @@ fun Badge(
 fun Avatar(
     listing: Listing,
     large: Boolean = false,
+    small: Boolean = false,
 ) {
     Span({
         classes("avatar", "is-tone-" + listing.symbol.sumOf { it.code } % AVATAR_TONES)
         if (large) classes("is-lg")
+        if (small) classes("is-sm")
         attr("aria-hidden", "true")
     }) {
         Text(listing.name.take(1))

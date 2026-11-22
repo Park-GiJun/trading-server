@@ -25,6 +25,7 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 private const val BASIS_POINTS = 10_000L
+private const val HOLDINGS_HEIGHT = 480
 
 private val HOLDING_COLUMNS =
     listOf(
@@ -109,6 +110,7 @@ fun AccountPage() {
             rows = valuations.map(::toHoldingRow),
             rowKey = "symbol",
             emptyText = "보유한 종목이 없습니다",
+            height = HOLDINGS_HEIGHT,
             onRowClick = { row -> Router.go(Route.stockUrl(row.symbol.unsafeCast<String>())) },
         )
     }

@@ -209,7 +209,7 @@ stateDiagram-v2
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
-- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`이 정본이다.
+- 시드 종목은 가상 종목 50개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`(10개)과 `V4__more_listings.sql`(40개)이 정본이다.
 - 대표 이미지는 경로만 `listing.image_path`에 둔다(`V3__listing_image.sql`). 그림 파일은 `stock-service`가 갖지 않고 콘솔의 정적 파일이다(ADR-0008). `GET /api/stocks` · `GET /api/stocks/{symbol}` 응답에 `imagePath`(없으면 `null`)로 싣는다. `stock.listing.listed.v1`에는 싣지 않는다 (받는 쪽인 account · order 가 쓰지 않는다).
 
 ## 6. 진입점 API (gateway 뒤)

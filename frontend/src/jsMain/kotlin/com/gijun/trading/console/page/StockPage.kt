@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
+import com.gijun.trading.console.RecentStocks
 import com.gijun.trading.console.Router
 import com.gijun.trading.console.Session
 import com.gijun.trading.console.api.ApiException
@@ -32,9 +33,12 @@ import com.gijun.trading.console.ui.IconButton
 import com.gijun.trading.console.ui.Load
 import com.gijun.trading.console.ui.LoadView
 import com.gijun.trading.console.ui.PageHeader
+import com.gijun.trading.console.ui.ScrollLock
+import com.gijun.trading.console.ui.StarButton
 import com.gijun.trading.console.ui.Stat
 import com.gijun.trading.console.ui.StateBlock
 import com.gijun.trading.console.ui.Tone
+import com.gijun.trading.console.ui.cyclesFocus
 import com.gijun.trading.console.ui.directionClass
 import com.gijun.trading.console.ui.rememberLoad
 import com.gijun.trading.console.ui.toast
@@ -93,15 +97,26 @@ private fun StockView(stock: StockSummary) {
         }
     val orders = rememberLoad(symbol, signedIn) { if (signedIn) Backend.api.orders() else emptyList() }
     var sheetOpen by remember(symbol) { mutableStateOf(false) }
+    var sheetOpener by remember(symbol) { mutableStateOf<HTMLElement?>(null) }
+    val openSheet = {
+        if (!sheetOpen) {
+            sheetOpener = document.activeElement.unsafeCast<HTMLElement?>()
+            sheetOpen = true
+        }
+    }
     val closeSheet = {
         if (sheetOpen) {
             sheetOpen = false
-            document.querySelector(".order-bar .ds-button").unsafeCast<HTMLElement?>()?.focus()
+            val opener = sheetOpener?.takeIf { it.isConnected }
+            (opener ?: document.querySelector(".order-bar .ds-button").unsafeCast<HTMLElement?>())?.focus()
+            sheetOpener = null
         }
     }
     LaunchedEffect(sheetOpen) {
         if (sheetOpen) document.querySelector(".order-sheet-close .ds-button").unsafeCast<HTMLElement?>()?.focus()
     }
+    ScrollLock(sheetOpen)
+    LaunchedEffect(symbol) { RecentStocks.visit(symbol) }
 
     Div({ classes("stock-head") }) {
         AppLink(Route.MARKET_URL, "page-back") {
@@ -112,6 +127,7 @@ private fun StockView(stock: StockSummary) {
             Avatar(listing, large = true)
             H1({ classes("stock-name") }) { Text(listing.name) }
             Span({ classes("stock-symbol") }) { Text(symbol) }
+            StarButton(listing)
         }
         Div({ classes("stock-quote") }) {
             Div({ classes("quote-price") }) {
@@ -142,7 +158,7 @@ private fun StockView(stock: StockSummary) {
             LoadView(book, "호가를 불러오는 중") {
                 OrderBookView(it, stock) { price ->
                     draft.priceText = price.toString()
-                    if (window.matchMedia(SHEET_MEDIA).matches) sheetOpen = true
+                    if (window.matchMedia(SHEET_MEDIA).matches) openSheet()
                 }
             }
         }
@@ -163,7 +179,16 @@ private fun StockView(stock: StockSummary) {
                     attr("aria-modal", "true")
                     attr("aria-label", "${listing.name} 주문")
                 }
-                onKeyDown { if (it.key == "Escape" && sheetOpen) closeSheet() }
+                onKeyDown { event ->
+                    if (!sheetOpen) return@onKeyDown
+                    when (event.key) {
+                        "Escape" -> closeSheet()
+                        "Tab" -> {
+                            val sheet = document.querySelector(".order-sheet.is-open")
+                            if (sheet != null && cyclesFocus(sheet, event.shiftKey)) event.preventDefault()
+                        }
+                    }
+                }
             }) {
                 Card("주문", actions = {
                     Span({ classes("order-sheet-close") }) { IconButton("x", "주문 닫기") { closeSheet() } }
@@ -188,7 +213,7 @@ private fun StockView(stock: StockSummary) {
                 extraClass = if (side == Side.BUY) "order-submit-buy" else "order-submit-sell",
             ) {
                 draft.side = side
-                sheetOpen = true
+                openSheet()
             }
         }
     }
