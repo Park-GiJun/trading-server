@@ -1,0 +1,64 @@
+# M1-03. 종목 상장 · 계좌 개설 · 시드 지급
+
+> 근거: [F001 §2 · §3 · §5.2 · §5.5 · §6 · §7 · §8.1 · §9](../../design/F001-core-trading-loop.md) · [ADR-0003](../../adr/0003-order-saga-and-data-ownership.md) · [ADR-0007](../../adr/0007-outbox-relay.md). 선행: 아래 "01 · 02에 기대는 단계" 표.
+> 끝나면: 시드 종목이 `LISTED`가 되어 `stock.listing.listed.v1`이 나가고, 가입한 회원에게 계좌가 열려 시드가 한 번만 지급되고, `GET /api/stocks` · `GET /api/accounts/me`로 보인다.
+> 순서: stock 도메인(1) → stock 표(2·3) → stock 영속(4) → 상장(5·6) → stock 조회(7) → account 표(8·9) → account 도메인(10) → account 영속(11) → 사본 · 개설(12·13) → account 조회(14) → 확인(15).
+
+## 현황 (2026-11-22)
+
+- 01 단계(계약 · outbox · 멱등 소비)를 끝내기 전에 이 단계의 stock 도메인부터 시작했다. 1~4는 01에 기대지 않는다.
+- `stock-service` · `account-service`에는 앱 클래스 · `KafkaTopicsConfig` · 패키지 뼈대만 있다. 표는 `V1__init.sql`의 `processed_event` · `outbox`뿐이다.
+- 애그리거트 이름은 용어집을 따른다: `stock-service`는 `listing`(`ListingModel`), `account-service`는 `account`(`AccountModel`) · `holding`(`HoldingModel`).
+
+## 01 · 02에 기대는 단계
+
+| 이 단계 | 기대는 것 | 그 전에 할 수 있는 일 |
+|---|---|---|
+| 6 (상장 이벤트 발행) | 01-2 `ListingListedV1`, 01-7 outbox 기록 | 5까지 쓰고 상태 전이만 테스트한다 |
+| 12 · 13 (리스너) | 01-9 멱등 기록, 01-10 리스너 기반 | 핸들러를 리스너 없이 직접 불러 테스트한다 |
+| 13 (계좌 개설) | 02 `user.user.registered.v1` 발행 | 테스트에서 레코드를 직접 넣는다 |
+| 15 (홈서버 확인) | 01 · 02 전부 | - |
+
+## 단계
+
+**stock-service**
+
+- [x] 1. 도메인 `domain/listing/`: `ListingStatus`(`REGISTERED` · `LISTED` · `DELISTED`), `ListingModel`(`list(now)` 전이, 호가 단위 · 기준가 검증), `StockErrorCode` · `ListingNotFoundException`. `ListingModelTest` (Claude, 사용자 위임)
+- [x] 2. `infra/db/stock/V2__listing.sql`: `listing` 표(PK `symbol`, `tick_size > 0`, `reference_price > 0`, 기준가가 호가 단위의 배수, 상태와 `listed_at`의 짝을 CHECK로)와 시드 종목 10개를 `REGISTERED`로 넣는다. `infra/db/README.md`에 적용 명령을 더한다 (Claude, 사용자 위임. 홈서버 `trading_stock`에는 아직 적용하지 않았다)
+- [ ] 3. `ListingTable`(`object … : Table("listing")`) + `toModel` / `assign` + 왕복 테스트 `ListingTableTest`(embedded-postgres). 상태는 `VARCHAR` + `enumerationByName`
+- [ ] 4. 영속 포트 · 어댑터: `ListingQueryPersistencePort`(단건, `LISTED` 목록, `REGISTERED` 목록) · `ListingCommandPersistencePort`(상태 조건부 갱신). 어댑터는 트랜잭션을 열지 않는다
+- [ ] 5. 상장 UseCase와 핸들러: `REGISTERED` 종목마다 `write { }` 하나로 `LISTED` 갱신. 이미 `LISTED`인 행은 건드리지 않는다 (다시 돌려도 이벤트가 또 나가지 않는다)
+- [ ] 6. 상장 이벤트: 5와 같은 트랜잭션에서 `ListingListedV1`을 outbox에 넣는다. 키 `symbol`, `eventId = listing-listed:<symbol>`. 모델 → 페이로드 변환은 domain 밖에서 한다
+- [ ] 7. 조회: `GET /api/stocks`(`LISTED`만) · `GET /api/stocks/{symbol}`(없거나 형식이 틀리면 404 `LISTING_NOT_FOUND`). 현재가 · 당일 시고저 · 거래량은 M2라 응답에서 `null`이다
+
+**account-service**
+
+- [ ] 8. `infra/db/account/V2__account.sql`: `account`(PK `user_id`, 현금 `>= 0` CHECK, `version`) · `holding`(PK (`user_id`, `symbol`), 수량 · 원가 `>= 0`, 수량 합이 0이면 원가 0) · `account_event`((`event_type`, `ref_id`, `user_id`) UNIQUE) · `listing_copy`. `order_hold`는 04 단계
+- [ ] 9. `AccountTable` · `HoldingTable` · `AccountEventTable` · `ListingCopyTable` + 왕복 테스트
+- [ ] 10. 도메인 `domain/account/` · `domain/holding/`: `AccountModel` · `HoldingModel`(평균 단가 `costBasis / quantity` 내림, 저장하지 않는다), 시드 지급 순수 함수(현금 시드 + 상장 종목마다 시작 주식, `costBasis = referencePrice × 수량`은 `Math.multiplyExact`), `AccountErrorCode` · `AccountNotOpenedException`. 단위 테스트
+- [ ] 11. 영속 포트 · 어댑터: 계좌 · 보유 · 원장 · 종목 사본
+- [ ] 12. 리스너 `stock.listing.listed.v1` → `listing_copy` upsert. `processed_event`와 같은 트랜잭션
+- [ ] 13. 리스너 `user.user.registered.v1` → `account` + 종목마다 `holding` + `account_event`(`GRANT`) + `processed_event`를 한 트랜잭션으로. 시드 값은 `config-repo/account-service.yml`
+- [ ] 14. 조회: `GET /api/accounts/me`(현금 가능 · 묶임, 보유 종목의 수량 · 원가 · 평균 단가, 개설 전 404 `ACCOUNT_NOT_OPENED`) · `GET /api/accounts/me/ledger?cursor=`
+- [ ] 15. 확인: 아래 "확인 기준"
+
+## 먼저 정할 것
+
+| # | 항목 | 제안 | 어디에 | 막는 단계 |
+|---|---|---|---|---|
+| 2 | 상장을 언제 실행하나 | 기동이 끝났을 때 한 번 (`REGISTERED`가 없으면 아무것도 하지 않는다). 새 종목은 마이그레이션을 더하고 재기동한다 | F001 §8.1 | 5 |
+| 3 | `account_event.seq`를 매기는 방법 | 계좌마다 1부터 증가. `account.version`으로 같은 계좌의 동시 쓰기를 막는다 | F001 §5.2 | 8 |
+| 4 | 시드 수량을 설정에 두는 이름 | `trading.account.grant.cash`(10,000,000) · `trading.account.grant.quantity-per-listing`(100) | F001 §8.1 | 13 |
+
+## 확인 기준
+
+- `REGISTERED` 10행이 상장 뒤 전부 `LISTED`이고 `listed_at`이 있다. outbox에 `stock.listing.listed.v1`이 종목마다 한 행이다.
+- 상장을 다시 돌려도 outbox 행이 늘지 않는다.
+- `LISTED`가 아닌 행을 `LISTED`로 바꾸는 갱신은 0행을 바꾼다 (조건부 UPDATE).
+- 계좌 개설 뒤: `available_cash = 10,000,000`, `reserved_cash = 0`, 상장 종목마다 `holding`의 `available_quantity = 100` · `cost_basis = reference_price × 100`, `account_event`에 `GRANT`가 현금 1행 + 종목마다 1행.
+- 같은 `user.user.registered.v1`을 두 번 넣어도 잔고 · 보유 · 원장이 그대로다.
+- 계좌를 연 뒤 상장된 종목은 그 계좌에 지급되지 않는다 (F001 §8.1).
+- 종목이 하나도 `listing_copy`에 없을 때 가입한 회원은 현금만 받는다.
+- 총량 보존: 전 계좌의 현금 합과 종목별 수량 합이 `GRANT` 합과 같다 (F001 §9-1).
+- gateway 경유 `GET /api/stocks`는 토큰 없이 200, `GET /api/accounts/me`는 토큰 없이 401 · 개설 전 404 `ACCOUNT_NOT_OPENED`.
+- `StockArchitectureTest` · `AccountArchitectureTest` 통과.
