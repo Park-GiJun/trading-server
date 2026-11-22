@@ -1,8 +1,8 @@
 # F001. 모의 주식 거래 핵심 루프
 
-> 상태: Draft · 작성: 2026-11-19
+> 상태: Accepted · 작성: 2026-11-19
 > 범위: 거래 대상, 주문 종류, 서비스 경계, 데이터 소유, 주문 → 대금 묶기 → 체결 → 정산 흐름, 이벤트 계약, 정합성 불변식, 봇, 마일스톤.
-> 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-matching-engine-state.md) · [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)
+> 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-matching-engine-state.md) · [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md) · [ADR-0007](../adr/0007-outbox-relay.md)
 
 ## 1. 한 줄 요약
 
@@ -69,6 +69,8 @@
 | 캔들 | `Candle` | 1분 단위 시가 · 고가 · 저가 · 종가 · 거래량 |
 | 봇 | `Bot` | `bot-service`가 돌리는 시장 참여자. 일반 회원으로 가입해 gateway API로 주문한다 |
 | 전략 | `BotStrategy` | 봇이 다음 주문을 정하는 순수 함수 |
+
+여러 서비스가 같은 뜻으로 쓰는 값은 `libs/contracts`의 `vo`에 타입으로 둔다: `UserId`, `Symbol`(대문자 영숫자 2~8자를 생성 때 검증), `Side`, `OrderType`. 이벤트 페이로드와 각 서비스의 도메인이 이 타입을 쓴다. `orderId` · `tradeId`는 문자열로 싣는다.
 
 ## 4. 서비스 경계
 
@@ -158,6 +160,8 @@ flowchart LR
 | `order_event` | `order_id`, `seq`, `event_type`, `ref_id`, `occurred_at` | append-only 상태 전이 로그. (`order_id`, `event_type`, `ref_id`) UNIQUE |
 | `listing_copy` | `symbol`, `tick_size`, `status` | 주문 검증용 사본 |
 
+- `order_id`는 서버가 만드는 UUID 문자열이다 (`user_id`와 같다). `eventId`가 `processed_event.event_id`(64자)에 들어간다.
+
 **주문 상태**
 
 ```mermaid
@@ -204,6 +208,8 @@ stateDiagram-v2
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
+- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__seed_listing.sql`이 정본이다.
+
 ## 6. 진입점 API (gateway 뒤)
 
 모든 요청은 `Authorization: Bearer <JWT>`가 필요하다. 가입 · 로그인과 종목 조회만 예외다. 서비스는 `X-User-Id`만 믿는다.
@@ -241,7 +247,7 @@ stateDiagram-v2
 
 ## 7. 이벤트 계약
 
-토픽 이름은 `<context>.<subject>.<event>.v<N>`, 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다.** 상수는 `TradingTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`.
+토픽 이름은 `<context>.<subject>.<event>.v<N>`, 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다.** relay는 `id` 순으로 보내고 실패하면 건너뛰지 않고 멈춘다 ([ADR-0007](../adr/0007-outbox-relay.md)). 상수는 `TradingTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`.
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
@@ -399,7 +405,7 @@ sequenceDiagram
 
 ## 9. 정합성 불변식
 
-이 규칙이 깨지면 오류 없이 **돈이 생기거나 사라진다.** 리뷰에서 가장 먼저 본다. F001이 Accepted가 되면 CLAUDE.md "가장 중요한 규칙 2"에 옮긴다.
+이 규칙이 깨지면 오류 없이 **돈이 생기거나 사라진다.** 리뷰에서 가장 먼저 본다. CLAUDE.md "가장 중요한 규칙 2"에 같은 규칙을 줄여 적어 둔다. 어긋나면 이 절이 정본이다.
 
 1. **총량 보존.** 모든 계좌의 `available_cash + reserved_cash` 합과, 종목마다 `available_quantity + reserved_quantity` 합은 시드 지급(`GRANT`)으로만 바뀐다. 체결은 계좌 사이를 옮길 뿐이다. 이를 확인하는 감사 쿼리를 M1 테스트에 둔다.
 2. **잔고는 음수가 되지 않는다.** 현금 · 수량 변경은 조건부 UPDATE와 CHECK 제약으로 막는다. 다른 서비스에 잔고를 물어보지 않는다.
@@ -433,8 +439,6 @@ sequenceDiagram
 
 | # | 항목 | 제안 | 막는 곳 |
 |---|---|---|---|
-| 1 | 시드 크기 | 현금 1,000만 원 + 종목당 100주. 봇이 너무 빨리 현금을 소진하면 M2에서 조정 | M1 |
 | 2 | 자기 체결 | M1은 허용. 봇 체결이 대부분 자기 체결이 되면 M2에서 들어오는 주문 쪽을 취소하는 방식(STP)을 넣는다 | M2 |
 | 3 | 가격 제한 비율 · 기준가 갱신 시각 | 기준가 ±30%, 기준가는 `Asia/Seoul` 자정의 전일 종가 | M3 |
 | 4 | 주문 수 상한 | 사용자당 미체결 주문 100개. `order-service`가 센다 | M2 |
-| 5 | 상장 종목 수와 시드 목록 | 가상 종목 10개(호가 단위 10 · 50 · 100원 섞어서). `infra/db/stock/V2__seed_listing.sql` | M1 |
