@@ -8,7 +8,7 @@
 
 - 브랜치 `wt-console-frontend`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-frontend`.
 - `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 26개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7).
-- 1~13 단계와 9-1(배치 개편)이 끝났다. 남은 것은 14 · 15(배포)이고 M4 "먼저 정할 설계" 1(위치 · 포트)을 기다린다.
+- 1~15 단계와 9-1(배치 개편)이 끝났다. 남은 것은 16(홈서버에 올리기)이고 PR 머지와 Jenkins 실행이 필요하다.
 - 개발 서버(`jsBrowserDevelopmentRun`, 19530)와 배포 번들(임시 정적 서버, SPA fallback) 둘 다 헤드리스 크롬(CDP)으로 확인했다: 다섯 화면의 직접 주소 · 새로고침, 매수 · 매도의 대기와 즉시 체결, 일부 체결 뒤 취소, 잔고 부족 때 폼 잠금, 가입, 로그아웃 뒤 보호 화면, 모바일 주문 시트, 키보드만으로 로그인 → 주문 → 취소, 새로고침 뒤 주문 · 잔고 유지. 콘솔 오류 0건. 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침 없음.
 - **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 크롬 밖의 브라우저(Firefox · Safari), 명암비 측정. 모바일 주문 시트는 초점을 가두지 않는다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
 
@@ -28,8 +28,9 @@
 - [x] 11. `<ds-grid>` 가 1초마다 `rows` 를 새로 받는다. 열 정렬 · 스크롤 위치 · 열 폭이 그때마다 풀리는지 확인하고, 풀리면 값이 바뀐 때만 넣거나 폴링과 그리드 갱신을 나눈다
 - [x] 12. 접근성: 키보드만으로 주문 → 취소가 되는지, 초점 고리가 보이는지, 토스트 · 오류가 읽히는지(`role`), 상승 · 하락을 색만으로 구분하지 않는지(부호는 있다. 호가 줄은 색뿐이다)
 - [x] 13. 더미 상태 보존: 새로고침하면 주문 · 잔고가 사라진다. `localStorage` 에 남길지 정하고(남기면 seed · 시각 · 주문 · 계좌), 남기지 않으면 사이드바 안내 문구를 그대로 둔다
-- [ ] 14. 배포 구성: `frontend/Dockerfile`(Gradle 빌드 → nginx) · `nginx.conf`(SPA fallback, `ds` · `fonts` 캐시). `../reserve-server/frontend` 를 따른다. M4 "먼저 정할 설계" 1(위치 · 포트)이 정해진 뒤 `deploy/docker-compose.yml` 에 넣는다
-- [ ] 15. Jenkins 에 콘솔 빌드 · 배포를 더한다 (14 뒤, 사용자 확인 필요)
+- [x] 14. 배포 구성: `frontend/Dockerfile`(Gradle 빌드 → nginx) · `nginx.conf`(SPA fallback, `ds` · `fonts` 캐시) · `.dockerignore`. `../reserve-server/frontend` 를 따른다. `deploy/docker-compose.yml` 에 `console`(`127.0.0.1:19530:80`, 64m) 을 넣었다. 로컬 Docker 로 이미지를 빌드하고 띄워 응답을 확인했다
+- [x] 15. Jenkins: `Jenkinsfile` 의 `SERVICE` 선택지에 `console` 을 더했다
+- [ ] 16. 홈서버에 올린다: PR 을 머지한 뒤 Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 돌리고 `trading-console` 이 뜨는지 본다. 밖에서 들어오는 길(홈서버 앞단)을 잇는다
 
 ## 확인 기준
 

@@ -13,6 +13,16 @@
 ./gradlew jsBrowserDistribution                  # build/dist/js/productionExecutable
 ```
 
+## 배포
+
+`trading-console` 컨테이너(nginx)로 나간다. 홈서버에서 `127.0.0.1:19530` 으로 열린다.
+
+```
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build console
+```
+
+Jenkins 잡 `trading-server` 에서는 `SERVICE=console` 을 고른다.
+
 ## 화면
 
 | 주소 | 화면 | 로그인 |

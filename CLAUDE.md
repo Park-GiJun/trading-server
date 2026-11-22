@@ -142,11 +142,12 @@ trading-server/
 | `engine-service` | 19516 | `trading_engine` | 매칭 엔진. 종목별 호가창, 체결 |
 | `stock-service` | 19518 | `trading_stock` | 종목 마스터, 체결에서 만든 현재가 · 호가 · 캔들 |
 | `bot-service` | 19520 | - | 시장 참여자 봇. gateway API로 주문한다 |
+| `console` | 19530 | - | 콘솔(`frontend/`). nginx 정적 서버, 컨테이너 안은 80 (ADR-0008) |
 
 - **서비스는 넉넉히 나눈다.** 외부 트래픽이 거의 없고 홈서버 메모리에 여유가 있어, 경계를 연습하는 쪽을 택했다 (ADR-0002). 그래도 서비스를 더할 때는 소유할 데이터가 따로 있는지부터 본다.
 - 패키지 루트는 `com.gijun.trading.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `account`, `order`, `engine`, `stock`, `bot`).
 - 격리: DB `trading_*`, Redis `trading:`(쓰게 되면), 토픽 접두사는 서비스 context 이름.
-- 호스트에 노출하는 포트는 gateway(`127.0.0.1:19501`, 컨테이너 안은 19500)뿐이다. 홈서버의 19500은 업무틀(personal-work-flow)이 쓴다.
+- 호스트에 노출하는 포트는 gateway(`127.0.0.1:19501`, 컨테이너 안은 19500)와 콘솔(`127.0.0.1:19530`, 컨테이너 안은 80)뿐이다. 홈서버의 19500은 업무틀(personal-work-flow)이 쓴다.
 
 ## 서비스 내부 구조 (헥사고날 + CQRS)
 

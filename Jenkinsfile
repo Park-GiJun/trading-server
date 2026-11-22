@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     parameters {
-        choice(name: 'SERVICE', choices: ['all', 'config-server', 'discovery-server', 'api-gateway', 'user-service', 'account-service', 'order-service', 'engine-service', 'stock-service', 'bot-service'], description: '배포할 서비스')
+        choice(name: 'SERVICE', choices: ['all', 'config-server', 'discovery-server', 'api-gateway', 'user-service', 'account-service', 'order-service', 'engine-service', 'stock-service', 'bot-service', 'console'], description: '배포할 서비스')
     }
 
     options {
