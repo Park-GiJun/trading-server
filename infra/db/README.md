@@ -20,6 +20,7 @@
    psql -h <host> -p 5432 -U trading_app -d trading_engine  -f infra/db/engine/V1__init.sql
    psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V1__init.sql
    psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V2__listing.sql
+   psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V3__listing_image.sql
    ```
 
 ## 규칙
