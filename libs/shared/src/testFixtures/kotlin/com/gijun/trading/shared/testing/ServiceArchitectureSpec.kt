@@ -11,7 +11,11 @@ abstract class ServiceArchitectureSpec(
     module: String,
     root: String,
 ) : FunSpec({
-        val files = Konsist.scopeFromModule(module, "main").files
+        val files =
+            Konsist
+                .scopeFromModule(module, "main")
+                .files
+                .filter { it.path.replace('\\', '/').contains("/src/main/") }
 
         fun under(pkg: String): List<KoFileDeclaration> =
             files.filter { file -> file.packagee?.name?.let { it == "$root.$pkg" || it.startsWith("$root.$pkg.") } == true }
@@ -135,13 +139,14 @@ abstract class ServiceArchitectureSpec(
             val suffixes = mapOf("persistence" to "Persistence", "message" to "Message", "cache" to "Cache", "client" to "Client")
             outboundPorts
                 .interfaces()
+                .filterNot { it.hasSealedModifier }
                 .filterNot { port ->
                     val kind =
                         port.packagee
                             ?.name
                             ?.removePrefix("$root.application.port.outbound.")
                             ?.substringBefore('.')
-                    suffixes[kind]?.let { port.name.endsWith(it) } == true
+                    suffixes[kind]?.let { port.name.endsWith("${it}Port") } == true
                 }.map { it.name }
                 .shouldBeEmpty()
         }

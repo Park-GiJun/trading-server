@@ -208,7 +208,7 @@ stateDiagram-v2
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
-- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__seed_listing.sql`이 정본이다.
+- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`이 정본이다.
 
 ## 6. 진입점 API (gateway 뒤)
 
@@ -293,7 +293,7 @@ sequenceDiagram
 
 - 시드는 **현금 10,000,000원 + 상장 종목마다 100주**다. 시작 주식의 `costBasis`는 `referencePrice × 100`. 값은 `config-repo/account-service.yml`에 둔다.
 - 계좌를 연 뒤 상장된 종목은 이미 있는 계좌에 주지 않는다.
-- 상장: `stock-service`가 `REGISTERED` 종목을 찾아 `LISTED`로 바꾸고 `stock.listing.listed.v1`을 outbox에 같은 트랜잭션으로 넣는다. 마이그레이션은 행만 넣고 이벤트를 만들지 않는다.
+- 상장: `stock-service`가 `REGISTERED` 종목을 찾아 `LISTED`로 바꾸고 `stock.listing.listed.v1`을 outbox에 같은 트랜잭션으로 넣는다. 마이그레이션은 행만 넣고 이벤트를 만들지 않는다. 상장은 `stock-service`가 기동을 마쳤을 때 한 번 실행한다. `REGISTERED`가 없으면 아무것도 하지 않는다. 종목을 더하려면 마이그레이션을 더하고 재기동한다.
 
 ### 8.2 주문 → 대금 묶기 → 호가창 → 체결 → 정산
 

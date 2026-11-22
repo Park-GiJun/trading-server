@@ -23,13 +23,13 @@ F001 §10의 M1 행을 풀어 쓴 것이다.
 
 ## 단계 파일
 
-단계 파일은 그 단계를 시작할 때 쓴다. 지금은 01만 있다.
+단계 파일은 그 단계를 시작할 때 쓴다. 지금은 01과 03이 있다.
 
 | # | 파일 | 내용 | 선행 |
 |---|---|---|---|
 | 01 | [M1/01-contracts-outbox.md](M1/01-contracts-outbox.md) | 이벤트 페이로드 10개와 공유 값 타입, 스냅샷 테스트, outbox 기록 · relay, 소비자 멱등 기록 공통 코드 | M0 |
 | 02 | `M1/02-user-auth.md` | `app_user` · `user_event` 표, 가입 · 로그인 · `GET /api/users/me`, ES256 토큰 발급, `user.user.registered.v1` 발행 | 01 |
-| 03 | `M1/03-listing-account.md` | `listing` 표와 시드 종목, 상장과 `stock.listing.listed.v1`, `account` · `holding` · `account_event` · `listing_copy` 표, 계좌 개설과 시드 지급, `GET /api/accounts/me` | 01 · 02 |
+| 03 | [M1/03-listing-account.md](M1/03-listing-account.md) | `listing` 표와 시드 종목, 상장과 `stock.listing.listed.v1`, `account` · `holding` · `account_event` · `listing_copy` 표, 계좌 개설과 시드 지급, `GET /api/stocks` · `GET /api/accounts/me` | 01 · 02 (stock 도메인 · 표는 선행 없이 먼저 한다) |
 | 04 | `M1/04-order-hold.md` | `orders` · `order_event` · `listing_copy` 표, 주문 접수(멱등 키) · 조회, `order_hold` 표와 대금 묶기, `hold.placed / rejected` → `OPEN / REJECTED`, `order.order.submitted.v1` 발행 | 03 |
 | 05 | `M1/05-matching-settlement.md` | `book_order` · `trade` · `symbol_sequence` 표, 매칭 순수 함수, 엔진 리스너(레코드 하나 = 트랜잭션 하나)와 호가창 복원, 정산, 주문 상태 전이 | 04 |
 | 06 | `M1/06-cancel.md` | 취소 API, `cancel_request` 표, 엔진의 취소 세 갈래(F001 §8.3), 해제, 수량으로 종료 판단 | 05 |

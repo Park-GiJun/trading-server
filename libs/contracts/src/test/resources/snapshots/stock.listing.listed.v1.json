@@ -1,0 +1,14 @@
+{
+  "eventId": "listing-listed:TRDA",
+  "eventType": "stock.listing.listed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "stock-service",
+  "payload": {
+    "symbol": "TRDA",
+    "name": "트레이드에이",
+    "tickSize": 10,
+    "referencePrice": 12340,
+    "listedAt": "2026-11-22T03:00:00.120Z"
+  }
+}

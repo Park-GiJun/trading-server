@@ -1,6 +1,7 @@
 package com.gijun.trading.shared.infrastructure.persistence
 
 import com.gijun.trading.shared.application.port.outbound.TransactionPort
+import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxAppender
 import io.r2dbc.pool.ConnectionPool
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
@@ -36,6 +37,9 @@ class TradingPersistenceAutoConfiguration {
 
     @Bean
     fun transactionPort(database: R2dbcDatabase): TransactionPort = ExposedTransactionAdapter(database)
+
+    @Bean
+    fun outboxAppender(): OutboxAppender = OutboxAppender()
 
     @Bean
     fun tradingR2dbcDatabaseUnregister(database: R2dbcDatabase): AutoCloseable =
