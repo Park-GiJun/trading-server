@@ -8,7 +8,7 @@
 
 - 브랜치 `wt-console-frontend`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-frontend`.
 - `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 26개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7).
-- 1~16 단계가 끝났다. 콘솔은 `https://sub.gijun.net` 에 올라가 있다. 남은 것은 17(Jenkins 경로 확인, reserve 콘솔 정리)이다.
+- 1~16 단계가 끝났다. 콘솔은 `https://sub.gijun.net` 에 올라가 있다. 남은 것은 17(Jenkins 경로 확인)이다.
 - 개발 서버(`jsBrowserDevelopmentRun`, 19530)와 배포 번들(임시 정적 서버, SPA fallback) 둘 다 헤드리스 크롬(CDP)으로 확인했다: 다섯 화면의 직접 주소 · 새로고침, 매수 · 매도의 대기와 즉시 체결, 일부 체결 뒤 취소, 잔고 부족 때 폼 잠금, 가입, 로그아웃 뒤 보호 화면, 모바일 주문 시트, 키보드만으로 로그인 → 주문 → 취소, 새로고침 뒤 주문 · 잔고 유지. 콘솔 오류 0건. 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침 없음.
 - **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 크롬 밖의 브라우저(Firefox · Safari), 명암비 측정. 모바일 주문 시트는 초점을 가두지 않는다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
 
@@ -32,7 +32,8 @@
 - [x] 15. Jenkins: `Jenkinsfile` 의 `SERVICE` 선택지에 `console` 을 더했다
 - [x] 15-1. 종목 대표 이미지: FLUX 로 10장을 만들어 `resources/listings/<SYMBOL>.webp`(256px)로 넣고 `Avatar` 가 보여 준다. `Listing.imagePath`, `infra/db/stock/V3__listing_image.sql`(`listing.image_path`), F001 §5.5
 - [x] 16. 홈서버에 올렸다 (2026-11-22, Claude · 사용자 위임): master `fe2a58b` 의 `frontend/` · `deploy/` 를 홈서버 `~/deploy-src/trading-server` 로 보내 compose 프로젝트 `trading` 의 `console` 만 빌드 · 기동했다(Jenkins 는 로그인 정보가 없어 쓰지 않았다). `deploy/nginx/sub.gijun.net.conf` 를 적용해 `https://sub.gijun.net` 이 19530 을 가리킨다. 앞 설정은 `/etc/nginx/sites-available/sub.gijun.net.bak-reserve-19430` 에 있다. 공개 주소에서 종목 목록 · 그림 10장 · 주문 · 새로고침 뒤 주문 유지, 콘솔 오류 0건을 확인했다
-- [ ] 17. Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 한 번 돌려 Jenkins 경로로도 같은 컨테이너가 올라오는지 본다. `reserve-console` 컨테이너(19430)는 주소를 잃었으니 내릴지 정한다
+- [x] 16-1. 주소를 넘겨준 reserve-server 를 내렸다 (2026-11-22, 사용자 지시): compose 프로젝트 `reserve` 의 컨테이너 3개(`reserve-console` · `reserve-api-gateway` · `reserve-catalog-service`)와 `reserve-net`. 이미지와 DB 는 남겼다
+- [ ] 17. Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 한 번 돌려 Jenkins 경로로도 같은 컨테이너가 올라오는지 본다.
 
 ## 확인 기준
 
