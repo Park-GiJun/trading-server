@@ -139,13 +139,14 @@ abstract class ServiceArchitectureSpec(
             val suffixes = mapOf("persistence" to "Persistence", "message" to "Message", "cache" to "Cache", "client" to "Client")
             outboundPorts
                 .interfaces()
+                .filterNot { it.hasSealedModifier }
                 .filterNot { port ->
                     val kind =
                         port.packagee
                             ?.name
                             ?.removePrefix("$root.application.port.outbound.")
                             ?.substringBefore('.')
-                    suffixes[kind]?.let { port.name.endsWith(it) } == true
+                    suffixes[kind]?.let { port.name.endsWith("${it}Port") } == true
                 }.map { it.name }
                 .shouldBeEmpty()
         }
