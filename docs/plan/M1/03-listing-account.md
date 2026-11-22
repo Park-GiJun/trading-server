@@ -34,7 +34,7 @@
 
 **account-service**
 
-- [ ] 7-1. 대표 이미지: `ListingTable`에 `image_path`(nullable) · `ListingModel.imagePath` · `GET /api/stocks` 응답의 `imagePath`. `infra/db/stock/V3__listing_image.sql`은 들어가 있다 (F001 §5.5). 왕복 테스트에 `image_path`를 더한다
+- [ ] 7-1. 대표 이미지: `ListingTable`에 `image_path`(nullable) · `ListingModel.imagePath` · `GET /api/stocks` 응답의 `imagePath`. `infra/db/stock/V3__listing_image.sql`은 들어가 있고 2026-11-22 홈서버 `trading_stock`에 `trading_app`으로 적용했다(10행에 경로) (F001 §5.5). 왕복 테스트에 `image_path`를 더한다
 - [ ] 8. `infra/db/account/V2__account.sql`: `account`(PK `user_id`, 현금 `>= 0` CHECK, `version`) · `holding`(PK (`user_id`, `symbol`), 수량 · 원가 `>= 0`, 수량 합이 0이면 원가 0) · `account_event`((`event_type`, `ref_id`, `user_id`) UNIQUE) · `listing_copy`. `order_hold`는 04 단계
 - [ ] 9. `AccountTable` · `HoldingTable` · `AccountEventTable` · `ListingCopyTable` + 왕복 테스트
 - [ ] 10. 도메인 `domain/account/` · `domain/holding/`: `AccountModel` · `HoldingModel`(평균 단가 `costBasis / quantity` 내림, 저장하지 않는다), 시드 지급 순수 함수(현금 시드 + 상장 종목마다 시작 주식, `costBasis = referencePrice × 수량`은 `Math.multiplyExact`), `AccountErrorCode` · `AccountNotOpenedException`. 단위 테스트
