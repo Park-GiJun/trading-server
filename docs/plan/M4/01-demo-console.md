@@ -2,15 +2,17 @@
 
 > 근거: [ADR-0008](../../adr/0008-console-frontend-kmp-compose-html.md) · [F001 §2 · §6 · §8.2 · §8.3](../../design/F001-core-trading-loop.md) · `frontend/README.md`. 선행: 없음.
 > 끝나면: 백엔드 없이 콘솔의 모든 화면을 눌러 볼 수 있고, 개발 서버와 컨테이너로 띄울 수 있다.
-> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14·15).
+> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14~17) → 다듬기(18~20).
 
 ## 현황 (2026-11-22, Claude · 사용자 위임)
 
-- 브랜치 `wt-console-frontend`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-frontend`.
+- 브랜치 `wt-console-next`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-next`. 1~16 단계는 `wt-console-frontend` 에서 했고 master 에 들어갔다.
 - `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 26개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7).
-- 1~16 단계가 끝났다. 콘솔은 `https://sub.gijun.net` 에 올라가 있다. 남은 것은 17(Jenkins 경로 확인)이다.
+- 1~16 · 18~20 단계가 끝났다. 콘솔은 `https://sub.gijun.net` 에 올라가 있다(18~20 은 아직 올리지 않았다). 남은 것은 17(Jenkins 경로 확인)이다.
 - 개발 서버(`jsBrowserDevelopmentRun`, 19530)와 배포 번들(임시 정적 서버, SPA fallback) 둘 다 헤드리스 크롬(CDP)으로 확인했다: 다섯 화면의 직접 주소 · 새로고침, 매수 · 매도의 대기와 즉시 체결, 일부 체결 뒤 취소, 잔고 부족 때 폼 잠금, 가입, 로그아웃 뒤 보호 화면, 모바일 주문 시트, 키보드만으로 로그인 → 주문 → 취소, 새로고침 뒤 주문 · 잔고 유지. 콘솔 오류 0건. 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침 없음.
-- **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 크롬 밖의 브라우저(Firefox · Safari), 명암비 측정. 모바일 주문 시트는 초점을 가두지 않는다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
+- 배포 번들을 Playwright 의 Chromium 159 · Firefox 159 · WebKit 27.2(모두 Windows 헤드리스)로 확인했다: 다섯 화면 로드, 콘솔 오류 0건, 1440px · 390px 가로 넘침 없음, 주문 → 취소, 390px 주문 시트의 초점 가두기 · 초점 복귀 · 배경 스크롤 잠금, 라이트 · 다크의 글자 명암비(WCAG AA: 4.5, 큰 글자 3). 세 브라우저의 결과가 같다.
+- **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 실제 Safari(macOS · iOS). WebKit 은 Playwright 의 Windows 빌드로만 봤고, macOS Safari 는 기본 설정에서 Tab 이 버튼에 서지 않아 초점 순서가 다를 수 있다. 명암비는 글자만 쟀다: 화면에 떠 있는 글자와 줄 hover(종목 줄 · 그리드 줄 · 호가 줄 · 메뉴)까지이고, 입력 칸의 placeholder, 비활성 글자, 아이콘 · 테두리 · 초점 고리(비텍스트 3:1), 토스트 · 확인창은 재지 않았다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
+- **디자인 시스템에 알릴 것** (0.3.0, 라이트): `--ds-color-text-tertiary`(`#6f7379`)는 `--ds-color-bg-page`(`#f2f7fe`) 위에서 4.43:1, `--ds-color-bg-hover` · `--ds-color-bg-sunken`(`#ecf1f7`) 위에서 4.2:1 로 본문 글자 기준 4.5 에 못 미친다. `--ds-color-bg-surface` 위에서는 넘는다. 다크는 미달이 없다. 콘솔은 `ds/` 를 고치지 않고 그 자리의 글자를 `--ds-color-text-secondary` 로 바꿨다.
 
 ## 단계
 
@@ -34,6 +36,9 @@
 - [x] 16. 홈서버에 올렸다 (2026-11-22, Claude · 사용자 위임): master `fe2a58b` 의 `frontend/` · `deploy/` 를 홈서버 `~/deploy-src/trading-server` 로 보내 compose 프로젝트 `trading` 의 `console` 만 빌드 · 기동했다(Jenkins 는 로그인 정보가 없어 쓰지 않았다). `deploy/nginx/sub.gijun.net.conf` 를 적용해 `https://sub.gijun.net` 이 19530 을 가리킨다. 앞 설정은 `/etc/nginx/sites-available/sub.gijun.net.bak-reserve-19430` 에 있다. 공개 주소에서 종목 목록 · 그림 10장 · 주문 · 새로고침 뒤 주문 유지, 콘솔 오류 0건을 확인했다
 - [x] 16-1. 주소를 넘겨준 reserve-server 를 내렸다 (2026-11-22, 사용자 지시): compose 프로젝트 `reserve` 의 컨테이너 3개(`reserve-console` · `reserve-api-gateway` · `reserve-catalog-service`)와 `reserve-net`. 이미지와 DB 는 남겼다
 - [ ] 17. Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 한 번 돌려 Jenkins 경로로도 같은 컨테이너가 올라오는지 본다.
+- [x] 18. 모바일 주문 시트의 초점 가두기: Tab · Shift+Tab 이 시트 안에서 돌고, 닫으면 연 요소(매수 · 매도 버튼, 호가 줄)로 초점이 돌아가고, 열려 있는 동안 배경이 스크롤되지 않는다(`html.is-sheet-open`). 세 브라우저에서 Tab 16번 · Shift+Tab 16번 동안 초점이 시트 밖으로 나가지 않았다
+- [x] 19. 명암비 측정: 라이트에서 `--ds-color-text-tertiary` 가 페이지 배경(4.43:1)과 hover 배경(4.2:1) 위에 놓인 네 곳(`.shell-note` · `.stock-symbol` · `.rank-symbol` · `.cell-symbol`)이 미달이라 `--ds-color-text-secondary` 로 바꿨다. 바꾼 뒤 라이트 · 다크, 다섯 화면과 hover 에서 미달 0건
+- [x] 20. 크롬 밖 브라우저: Playwright 의 Firefox 159 · WebKit 27.2 에서 다섯 화면, 주문 → 취소, 주문 시트, 명암비가 Chromium 과 같다. 콘솔 오류 0건, 가로 넘침 없음. 확인 스크립트는 저장소에 넣지 않았다
 
 ## 확인 기준
 

@@ -1,6 +1,7 @@
 package com.gijun.trading.console.page
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,10 @@ import org.jetbrains.compose.web.dom.Button as HtmlButton
 
 private const val BAR_SCALE = 100
 private const val SHEET_MEDIA = "(max-width: 768px)"
+private const val SHEET_LOCK_CLASS = "is-sheet-open"
+private const val SHEET_FOCUSABLE =
+    "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), " +
+        "[tabindex]:not([tabindex=\"-1\"])"
 private const val BASIS_POINTS = 10_000L
 
 @Composable
@@ -93,14 +98,28 @@ private fun StockView(stock: StockSummary) {
         }
     val orders = rememberLoad(symbol, signedIn) { if (signedIn) Backend.api.orders() else emptyList() }
     var sheetOpen by remember(symbol) { mutableStateOf(false) }
+    var sheetOpener by remember(symbol) { mutableStateOf<HTMLElement?>(null) }
+    val openSheet = {
+        if (!sheetOpen) {
+            sheetOpener = document.activeElement.unsafeCast<HTMLElement?>()
+            sheetOpen = true
+        }
+    }
     val closeSheet = {
         if (sheetOpen) {
             sheetOpen = false
-            document.querySelector(".order-bar .ds-button").unsafeCast<HTMLElement?>()?.focus()
+            val opener = sheetOpener?.takeIf { it.isConnected }
+            (opener ?: document.querySelector(".order-bar .ds-button").unsafeCast<HTMLElement?>())?.focus()
+            sheetOpener = null
         }
     }
     LaunchedEffect(sheetOpen) {
         if (sheetOpen) document.querySelector(".order-sheet-close .ds-button").unsafeCast<HTMLElement?>()?.focus()
+    }
+    DisposableEffect(sheetOpen) {
+        val root = document.documentElement
+        if (sheetOpen) root?.classList?.add(SHEET_LOCK_CLASS)
+        onDispose { root?.classList?.remove(SHEET_LOCK_CLASS) }
     }
 
     Div({ classes("stock-head") }) {
@@ -142,7 +161,7 @@ private fun StockView(stock: StockSummary) {
             LoadView(book, "호가를 불러오는 중") {
                 OrderBookView(it, stock) { price ->
                     draft.priceText = price.toString()
-                    if (window.matchMedia(SHEET_MEDIA).matches) sheetOpen = true
+                    if (window.matchMedia(SHEET_MEDIA).matches) openSheet()
                 }
             }
         }
@@ -163,7 +182,13 @@ private fun StockView(stock: StockSummary) {
                     attr("aria-modal", "true")
                     attr("aria-label", "${listing.name} 주문")
                 }
-                onKeyDown { if (it.key == "Escape" && sheetOpen) closeSheet() }
+                onKeyDown { event ->
+                    if (!sheetOpen) return@onKeyDown
+                    when (event.key) {
+                        "Escape" -> closeSheet()
+                        "Tab" -> if (wrapsFocus(event.shiftKey)) event.preventDefault()
+                    }
+                }
             }) {
                 Card("주문", actions = {
                     Span({ classes("order-sheet-close") }) { IconButton("x", "주문 닫기") { closeSheet() } }
@@ -188,10 +213,32 @@ private fun StockView(stock: StockSummary) {
                 extraClass = if (side == Side.BUY) "order-submit-buy" else "order-submit-sell",
             ) {
                 draft.side = side
-                sheetOpen = true
+                openSheet()
             }
         }
     }
+}
+
+private fun wrapsFocus(backward: Boolean): Boolean {
+    val sheet = document.querySelector(".order-sheet.is-open") ?: return false
+    val focusable =
+        sheet
+            .querySelectorAll(SHEET_FOCUSABLE)
+            .asList()
+            .map { it.unsafeCast<HTMLElement>() }
+            .filter { it.offsetParent != null }
+    val first = focusable.firstOrNull() ?: return false
+    val last = focusable.last()
+    val active = document.activeElement
+    val target =
+        when {
+            active == null || !sheet.contains(active) -> first
+            backward && active == first -> last
+            !backward && active == last -> first
+            else -> return false
+        }
+    target.focus()
+    return true
 }
 
 @Composable
