@@ -7,7 +7,8 @@
 ## 현황 (2026-11-22)
 
 - 01 단계(계약 · outbox · 멱등 소비)를 끝내기 전에 이 단계의 stock 도메인부터 시작했다. 1~4는 01에 기대지 않는다.
-- `stock-service` · `account-service`에는 앱 클래스 · `KafkaTopicsConfig` · 패키지 뼈대만 있다. 표는 `V1__init.sql`의 `processed_event` · `outbox`뿐이다.
+- `stock-service`는 1~7 단계(종목 조회 · 상장)가 들어가 있다. `account-service`에는 앱 클래스 · `KafkaTopicsConfig` · 패키지 뼈대만 있고 표는 `V1__init.sql`의 `processed_event` · `outbox`뿐이다.
+- **홈서버 배포 (2026-11-22, master `ca41cd4`)**: 백엔드 9개 컨테이너를 새 이미지로 다시 올렸다(Jenkins 로그인 정보가 없어 홈서버에서 `docker compose build · up` 을 직접 돌렸다. 이미지는 한 서비스씩 빌드했고 서비스당 2~3분 걸렸다). 9개 모두 재시작 0회로 떠 있고 Eureka 에 gateway 와 서비스 6개가 등록됐다. `stock-service` 가 기동하며 시드 50종목(V2 10 + V4 40)을 전부 상장했다: `listing` 50행 `LISTED`, `outbox` 에 `stock.listing.listed.v1` 50행(키 50개, 전부 미전송 — relay 가 없다, 01-8). gateway `GET /api/stocks` 가 50종목을 `imagePath` 와 함께 돌려준다. 같은 날 `trading_app` 롤의 비밀번호를 바꿨고 Jenkins Secret file `trading-server-env` 의 `DB_PASSWORD` 도 같은 값으로 맞췄다(바꾸기 전 `credentials.xml` 은 Jenkins 홈의 `credentials.xml.bak-20261122`). Jenkins 잡으로 배포하는 경로는 이 비밀번호로 아직 돌려 보지 않았다.
 - 애그리거트 이름은 용어집을 따른다: `stock-service`는 `listing`(`ListingModel`), `account-service`는 `account`(`AccountModel`) · `holding`(`HoldingModel`).
 
 ## 01 · 02에 기대는 단계
