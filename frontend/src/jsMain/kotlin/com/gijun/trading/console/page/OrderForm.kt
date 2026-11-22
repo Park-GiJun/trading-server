@@ -40,6 +40,8 @@ import org.jetbrains.compose.web.dom.Text
 
 private const val PRICE_ID = "order-price"
 private const val QUANTITY_ID = "order-quantity"
+private const val PRICE_NOTE_ID = "order-price-note"
+private const val QUANTITY_NOTE_ID = "order-quantity-note"
 private val QUICK_RATIOS = listOf(10 to "10%", 25 to "25%", 50 to "50%", 100 to "최대")
 
 class OrderDraft(
@@ -123,17 +125,18 @@ fun OrderForm(
                     classes("ds-input", "is-numeric")
                     attr("inputmode", "numeric")
                     attr("autocomplete", "off")
+                    attr("aria-describedby", PRICE_NOTE_ID)
                     if (priceError != null) attr("aria-invalid", "true")
                     value(draft.priceText)
                     onInput { draft.priceText = it.value.filter(Char::isDigit) }
                 }
                 IconButton("plus", "한 호가 올리기") { step(draft, listing, 1) }
             }
-            if (priceError != null) {
-                Span({ classes("ds-field-error") }) { Text(priceError) }
-            } else {
-                Span({ classes("ds-field-hint") }) { Text("호가 단위 ${Format.won(listing.tickSize)}") }
-            }
+            Span({
+                id(PRICE_NOTE_ID)
+                classes(if (priceError != null) "ds-field-error" else "ds-field-hint")
+                attr("aria-live", "polite")
+            }) { Text(priceError ?: "호가 단위 ${Format.won(listing.tickSize)}") }
         }
 
         Div({ classes("ds-field") }) {
@@ -143,6 +146,7 @@ fun OrderForm(
                 classes("ds-input", "is-numeric")
                 attr("inputmode", "numeric")
                 attr("autocomplete", "off")
+                attr("aria-describedby", QUANTITY_NOTE_ID)
                 if (quantityError != null) attr("aria-invalid", "true")
                 value(draft.quantityText)
                 onInput { draft.quantityText = it.value.filter(Char::isDigit) }
@@ -154,11 +158,10 @@ fun OrderForm(
                     }
                 }
             }
-            if (quantityError != null) {
-                Span({ classes("ds-field-error") }) { Text(quantityError) }
-            } else {
-                Span({ classes("ds-field-hint") }) { Text("최대 ${Format.quantity(maxQuantity)}") }
-            }
+            Span({
+                id(QUANTITY_NOTE_ID)
+                classes(if (quantityError != null) "ds-field-error" else "ds-field-hint")
+            }) { Text(quantityError ?: "최대 ${Format.quantity(maxQuantity)}") }
         }
 
         Div({ classes("order-summary") }) {

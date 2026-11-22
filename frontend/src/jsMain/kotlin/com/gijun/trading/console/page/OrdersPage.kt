@@ -25,7 +25,9 @@ import com.gijun.trading.console.ui.confirm
 import com.gijun.trading.console.ui.dsObject
 import com.gijun.trading.console.ui.rememberLoad
 import com.gijun.trading.console.ui.toast
+import kotlinx.browser.document
 import kotlinx.coroutines.launch
+import org.w3c.dom.HTMLElement
 
 private enum class OrderFilter(
     val label: String,
@@ -66,7 +68,7 @@ private val COLUMNS =
         GridColumn("statusLabel", "상태", width = 110, render = { value, row ->
             "<span class=\"${row.statusClass}\" title=\"${row.statusNote}\">$value</span>"
         }),
-        GridColumn("action", "", width = 90, align = "center", render = { _, row ->
+        GridColumn("action", "취소", width = 90, align = "center", render = { _, row ->
             if (row.active == true) {
                 "<button type=\"button\" class=\"ds-button ds-button-danger-soft ds-button-sm\" data-action=\"${row.orderId}\">취소</button>"
             } else {
@@ -107,6 +109,7 @@ fun OrdersPage() {
                         try {
                             Backend.api.cancelOrder(orderId)
                             toast("주문을 취소했습니다", Tone.Success)
+                            document.querySelector(".ds-grid-viewport").unsafeCast<HTMLElement?>()?.focus()
                         } catch (e: ApiException) {
                             toast(e.message, Tone.Danger)
                         }

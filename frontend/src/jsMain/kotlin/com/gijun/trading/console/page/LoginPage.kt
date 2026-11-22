@@ -15,6 +15,7 @@ import com.gijun.trading.console.ui.PageHeader
 import com.gijun.trading.console.ui.Segmented
 import com.gijun.trading.console.ui.Tone
 import com.gijun.trading.console.ui.toast
+import kotlinx.browser.document
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.dom.Div
@@ -24,6 +25,7 @@ import org.jetbrains.compose.web.dom.Label
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLElement
 
 private const val EMAIL_ID = "login-email"
 private const val PASSWORD_ID = "login-password"
@@ -59,7 +61,17 @@ fun LoginPage() {
             onSubmit { event ->
                 event.preventDefault()
                 submitted = true
-                if (emailError != null || passwordError != null || nameError != null) return@onSubmit
+                val invalid =
+                    when {
+                        emailError != null -> EMAIL_ID
+                        nameError != null -> NAME_ID
+                        passwordError != null -> PASSWORD_ID
+                        else -> null
+                    }
+                if (invalid != null) {
+                    document.getElementById(invalid).unsafeCast<HTMLElement?>()?.focus()
+                    return@onSubmit
+                }
                 Session.signIn(email.trim().lowercase())
                 toast(if (mode == LoginMode.SIGN_UP) "가입했습니다. 시드 현금과 주식이 들어 있습니다" else "로그인했습니다", Tone.Success)
                 Router.go(Route.MARKET_URL)
@@ -105,10 +117,18 @@ private fun Field(
             id(id)
             classes("ds-input")
             attr("autocomplete", autocomplete)
-            if (error != null) attr("aria-invalid", "true")
+            if (error != null) {
+                attr("aria-invalid", "true")
+                attr("aria-describedby", "$id-error")
+            }
             value(value)
             onInput { onChange(it.value) }
         }
-        if (error != null) Span({ classes("ds-field-error") }) { Text(error) }
+        if (error != null) {
+            Span({
+                id("$id-error")
+                classes("ds-field-error")
+            }) { Text(error) }
+        }
     }
 }

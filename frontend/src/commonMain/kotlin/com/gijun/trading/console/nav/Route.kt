@@ -19,6 +19,17 @@ sealed interface Route {
 
     val requiresLogin: Boolean get() = this == Orders || this == Account
 
+    val title: String
+        get() =
+            when (this) {
+                Market -> "실시간 종목"
+                is Stock -> symbol
+                Orders -> "주문 내역"
+                Account -> "계좌"
+                Login -> "로그인"
+                is NotFound -> "없는 화면"
+            }
+
     companion object {
         const val MARKET_URL = "/"
         const val ORDERS_URL = "/orders"

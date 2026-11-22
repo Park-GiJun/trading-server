@@ -117,6 +117,7 @@ table { border-collapse: collapse; }
   white-space: nowrap;
 }
 .shell-main { flex: 1; width: 100%; min-width: 0; }
+.shell-main:focus { outline: none; }
 .shell-foot { padding: var(--ds-space-16) var(--ds-shell-content-padding) var(--ds-space-32); text-align: center; }
 .shell-note {
   color: var(--ds-color-text-tertiary);

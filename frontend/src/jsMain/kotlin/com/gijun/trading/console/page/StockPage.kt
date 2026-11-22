@@ -54,6 +54,7 @@ import org.jetbrains.compose.web.dom.Th
 import org.jetbrains.compose.web.dom.Thead
 import org.jetbrains.compose.web.dom.Tr
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.asList
 import org.jetbrains.compose.web.dom.Button as HtmlButton
 
 private const val BAR_SCALE = 100
@@ -204,7 +205,19 @@ private fun OrderBookView(
     Div({
         classes("book")
         attr("role", "group")
-        attr("aria-label", "호가. 줄을 누르면 주문 가격에 들어갑니다")
+        attr("aria-label", "호가. 위아래 화살표로 줄을 옮기고, 줄을 누르면 주문 가격에 들어갑니다")
+        onKeyDown { event ->
+            val step =
+                when (event.key) {
+                    "ArrowDown" -> 1
+                    "ArrowUp" -> -1
+                    else -> return@onKeyDown
+                }
+            val rows = document.querySelectorAll(".book-row").asList()
+            val next = rows.getOrNull(rows.indexOfFirst { it === document.activeElement } + step) ?: return@onKeyDown
+            event.preventDefault()
+            next.unsafeCast<HTMLElement>().focus()
+        }
     }) {
         Div({
             classes("book-head")
@@ -214,12 +227,12 @@ private fun OrderBookView(
             Span { Text("가격") }
             Span { Text("매수 잔량") }
         }
-        book.asks.sortedByDescending { it.price }.forEach { BookRow(it, Side.SELL, reference, max, onPick) }
+        book.asks.sortedByDescending { it.price }.forEach { BookRow(it, Side.SELL, reference, max, false, onPick) }
         Div({ classes("book-last", directionClass(stock.change)) }) {
             Span { Text("현재가 " + Format.number(stock.quote.lastPrice)) }
             Span { Text(Format.rate(stock.changeBasisPoints)) }
         }
-        book.bids.forEach { BookRow(it, Side.BUY, reference, max, onPick) }
+        book.bids.forEachIndexed { index, level -> BookRow(level, Side.BUY, reference, max, index == 0, onPick) }
     }
 }
 
@@ -229,12 +242,14 @@ private fun BookRow(
     side: Side,
     reference: Long,
     max: Long,
+    tabStop: Boolean,
     onPick: (Long) -> Unit,
 ) {
     val rate = (level.price - reference) * BASIS_POINTS / reference
     HtmlButton({
         type(ButtonType.Button)
         classes("book-row", if (side == Side.SELL) "is-ask" else "is-bid")
+        attr("tabindex", if (tabStop) "0" else "-1")
         attr(
             "aria-label",
             "${side.label} 호가 ${Format.won(level.price)}, 기준가 대비 ${Format.rate(rate)}, 잔량 ${Format.quantity(level.quantity)}. 주문 가격으로 넣기",
@@ -269,17 +284,18 @@ private fun TradeTape(trades: List<Trade>) {
         Thead {
             Tr {
                 Th { Text("시각") }
+                Th { Text("구분") }
                 Th({ classes("is-numeric") }) { Text("체결가") }
                 Th({ classes("is-numeric") }) { Text("수량") }
             }
         }
         Tbody {
             trades.take(12).forEach { trade ->
+                val tone = if (trade.takerSide == Side.BUY) "is-up" else "is-down"
                 Tr {
                     Td { Text(Format.time(trade.executedAt)) }
-                    Td({ classes("is-numeric", if (trade.takerSide == Side.BUY) "is-up" else "is-down") }) {
-                        Text(Format.number(trade.price))
-                    }
+                    Td({ classes(tone) }) { Text(trade.takerSide.label) }
+                    Td({ classes("is-numeric", tone) }) { Text(Format.number(trade.price)) }
                     Td({ classes("is-numeric") }) { Text(Format.number(trade.quantity)) }
                 }
             }

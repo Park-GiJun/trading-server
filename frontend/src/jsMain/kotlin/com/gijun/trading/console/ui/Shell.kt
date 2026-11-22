@@ -1,12 +1,18 @@
 package com.gijun.trading.console.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
 import com.gijun.trading.console.Router
 import com.gijun.trading.console.Session
 import com.gijun.trading.console.Theme
 import com.gijun.trading.console.nav.MenuItem
 import com.gijun.trading.console.nav.Route
+import kotlinx.browser.document
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Footer
 import org.jetbrains.compose.web.dom.Header
@@ -15,14 +21,23 @@ import org.jetbrains.compose.web.dom.Nav
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLElement
 
 private const val APP_NAME = "모의 거래"
+private const val MAIN_ID = "main"
 
 @Composable
 fun Shell(
     route: Route,
     content: @Composable () -> Unit,
 ) {
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(route) {
+        document.title = "${route.title} · $APP_NAME 콘솔"
+        if (entered) document.getElementById(MAIN_ID).unsafeCast<HTMLElement?>()?.focus()
+        entered = true
+    }
+
     Div({ classes("shell") }) {
         Header({ classes("shell-top") }) {
             Div({ classes("shell-top-inner") }) {
@@ -62,7 +77,11 @@ fun Shell(
                 }
             }
         }
-        Main({ classes("shell-main") }) {
+        Main({
+            id(MAIN_ID)
+            classes("shell-main")
+            attr("tabindex", "-1")
+        }) {
             Div({ classes("page") }) { content() }
         }
         if (Backend.DEMO_MODE) {
