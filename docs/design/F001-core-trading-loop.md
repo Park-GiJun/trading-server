@@ -208,7 +208,7 @@ stateDiagram-v2
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
-- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__seed_listing.sql`이 정본이다.
+- 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`이 정본이다.
 
 ## 6. 진입점 API (gateway 뒤)
 
