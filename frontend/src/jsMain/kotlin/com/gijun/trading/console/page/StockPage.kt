@@ -1,7 +1,6 @@
 package com.gijun.trading.console.page
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
+import com.gijun.trading.console.RecentStocks
 import com.gijun.trading.console.Router
 import com.gijun.trading.console.Session
 import com.gijun.trading.console.api.ApiException
@@ -33,9 +33,12 @@ import com.gijun.trading.console.ui.IconButton
 import com.gijun.trading.console.ui.Load
 import com.gijun.trading.console.ui.LoadView
 import com.gijun.trading.console.ui.PageHeader
+import com.gijun.trading.console.ui.ScrollLock
+import com.gijun.trading.console.ui.StarButton
 import com.gijun.trading.console.ui.Stat
 import com.gijun.trading.console.ui.StateBlock
 import com.gijun.trading.console.ui.Tone
+import com.gijun.trading.console.ui.cyclesFocus
 import com.gijun.trading.console.ui.directionClass
 import com.gijun.trading.console.ui.rememberLoad
 import com.gijun.trading.console.ui.toast
@@ -60,10 +63,6 @@ import org.jetbrains.compose.web.dom.Button as HtmlButton
 
 private const val BAR_SCALE = 100
 private const val SHEET_MEDIA = "(max-width: 768px)"
-private const val SHEET_LOCK_CLASS = "is-sheet-open"
-private const val SHEET_FOCUSABLE =
-    "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), " +
-        "[tabindex]:not([tabindex=\"-1\"])"
 private const val BASIS_POINTS = 10_000L
 
 @Composable
@@ -116,11 +115,8 @@ private fun StockView(stock: StockSummary) {
     LaunchedEffect(sheetOpen) {
         if (sheetOpen) document.querySelector(".order-sheet-close .ds-button").unsafeCast<HTMLElement?>()?.focus()
     }
-    DisposableEffect(sheetOpen) {
-        val root = document.documentElement
-        if (sheetOpen) root?.classList?.add(SHEET_LOCK_CLASS)
-        onDispose { root?.classList?.remove(SHEET_LOCK_CLASS) }
-    }
+    ScrollLock(sheetOpen)
+    LaunchedEffect(symbol) { RecentStocks.visit(symbol) }
 
     Div({ classes("stock-head") }) {
         AppLink(Route.MARKET_URL, "page-back") {
@@ -131,6 +127,7 @@ private fun StockView(stock: StockSummary) {
             Avatar(listing, large = true)
             H1({ classes("stock-name") }) { Text(listing.name) }
             Span({ classes("stock-symbol") }) { Text(symbol) }
+            StarButton(listing)
         }
         Div({ classes("stock-quote") }) {
             Div({ classes("quote-price") }) {
@@ -186,7 +183,10 @@ private fun StockView(stock: StockSummary) {
                     if (!sheetOpen) return@onKeyDown
                     when (event.key) {
                         "Escape" -> closeSheet()
-                        "Tab" -> if (wrapsFocus(event.shiftKey)) event.preventDefault()
+                        "Tab" -> {
+                            val sheet = document.querySelector(".order-sheet.is-open")
+                            if (sheet != null && cyclesFocus(sheet, event.shiftKey)) event.preventDefault()
+                        }
                     }
                 }
             }) {
@@ -217,28 +217,6 @@ private fun StockView(stock: StockSummary) {
             }
         }
     }
-}
-
-private fun wrapsFocus(backward: Boolean): Boolean {
-    val sheet = document.querySelector(".order-sheet.is-open") ?: return false
-    val focusable =
-        sheet
-            .querySelectorAll(SHEET_FOCUSABLE)
-            .asList()
-            .map { it.unsafeCast<HTMLElement>() }
-            .filter { it.offsetParent != null }
-    val first = focusable.firstOrNull() ?: return false
-    val last = focusable.last()
-    val active = document.activeElement
-    val target =
-        when {
-            active == null || !sheet.contains(active) -> first
-            backward && active == first -> last
-            !backward && active == last -> first
-            else -> return false
-        }
-    target.focus()
-    return true
 }
 
 @Composable

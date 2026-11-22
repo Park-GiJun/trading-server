@@ -40,7 +40,7 @@ data class DemoSnapshot(
     }
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
 
         private val json = Json { ignoreUnknownKeys = true }
 
