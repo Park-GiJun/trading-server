@@ -109,7 +109,7 @@ private fun StockView(stock: StockSummary) {
             Span { Text("종목 목록") }
         }
         Div({ classes("stock-title") }) {
-            Avatar(symbol, listing.name, large = true)
+            Avatar(listing, large = true)
             H1({ classes("stock-name") }) { Text(listing.name) }
             Span({ classes("stock-symbol") }) { Text(symbol) }
         }

@@ -1,0 +1,50 @@
+{
+  "model": "FLUX.2-klein-9B",
+  "seed": 4242,
+  "steps": 4,
+  "cfgScale": 1,
+  "size": 512,
+  "output": "256px webp",
+  "items": [
+    {
+      "symbol": "WHAL",
+      "prompt": "cute 3D clay style app icon of a chubby blue whale carrying a tiny cargo container on its back, resting on a fluffy white cloud, single object centered, soft rounded chunky shapes, sky blue and white colors, flat solid pastel sky blue background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "DLPN",
+      "prompt": "cute 3D clay style app icon of a smiling dolphin wearing a yellow construction hard hat, single object centered, soft rounded chunky shapes, teal and yellow colors, flat solid pastel mint background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "STAR",
+      "prompt": "cute 3D clay style app icon of a small glass jar filled with colorful star shaped sugar candies, single object centered, soft rounded chunky shapes, pink, yellow and lavender colors, flat solid pastel yellow background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "GLOW",
+      "prompt": "cute 3D clay style app icon of a round firefly with a brightly glowing yellow light bulb tail, single object centered, soft rounded chunky shapes, lime green and warm yellow colors, flat solid pastel green background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "CTTN",
+      "prompt": "cute 3D clay style app icon of a fluffy pink cotton candy on a stick next to a tiny laboratory test tube, single object centered, soft rounded chunky shapes, pink and soft white colors, flat solid pastel pink background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "GLXY",
+      "prompt": "cute 3D clay style app icon of a satellite dish antenna with a small swirling galaxy and stars above it, single object centered, soft rounded chunky shapes, deep purple and silver colors, flat solid pastel lavender background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "MOON",
+      "prompt": "cute 3D clay style app icon of a white rabbit sitting on a yellow crescent moon holding a small computer chip, single object centered, soft rounded chunky shapes, cream yellow and navy colors, flat solid pastel navy blue background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "RAIN",
+      "prompt": "cute 3D clay style app icon of a round laboratory flask filled with rainbow colored liquid and bubbles, single object centered, soft rounded chunky shapes, rainbow colors, flat solid pastel peach background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "BOLT",
+      "prompt": "cute 3D clay style app icon of a small rounded electric car with a big yellow lightning bolt on its side, single object centered, soft rounded chunky shapes, orange and yellow colors, flat solid pastel orange background, soft studio lighting, minimal, no text"
+    },
+    {
+      "symbol": "DKBI",
+      "prompt": "cute 3D clay style app icon of a friendly little Korean goblin with one small horn sitting at a laptop computer, single object centered, soft rounded chunky shapes, red and teal colors, flat solid pastel coral background, soft studio lighting, minimal, no text"
+    }
+  ]
+}

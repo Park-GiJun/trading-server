@@ -37,6 +37,7 @@ data class Listing(
     val name: String,
     val tickSize: Long,
     val referencePrice: Long,
+    val imagePath: String? = null,
 )
 
 data class Quote(

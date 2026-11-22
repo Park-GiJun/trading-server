@@ -30,6 +30,7 @@
 - [x] 13. 더미 상태 보존: 새로고침하면 주문 · 잔고가 사라진다. `localStorage` 에 남길지 정하고(남기면 seed · 시각 · 주문 · 계좌), 남기지 않으면 사이드바 안내 문구를 그대로 둔다
 - [x] 14. 배포 구성: `frontend/Dockerfile`(Gradle 빌드 → nginx) · `nginx.conf`(SPA fallback, `ds` · `fonts` 캐시) · `.dockerignore`. `../reserve-server/frontend` 를 따른다. `deploy/docker-compose.yml` 에 `console`(`127.0.0.1:19530:80`, 64m) 을 넣었다. 로컬 Docker 로 이미지를 빌드하고 띄워 응답을 확인했다
 - [x] 15. Jenkins: `Jenkinsfile` 의 `SERVICE` 선택지에 `console` 을 더했다
+- [x] 15-1. 종목 대표 이미지: FLUX 로 10장을 만들어 `resources/listings/<SYMBOL>.webp`(256px)로 넣고 `Avatar` 가 보여 준다. `Listing.imagePath`, `infra/db/stock/V3__listing_image.sql`(`listing.image_path`), F001 §5.5
 - [ ] 16. 홈서버에 올린다: PR 을 머지한 뒤 Jenkins 잡 `trading-server` 를 `SERVICE=console` 로 돌리고 `trading-console` 이 뜨는지 본다. 밖에서 들어오는 길(홈서버 앞단)을 잇는다
 
 ## 확인 기준

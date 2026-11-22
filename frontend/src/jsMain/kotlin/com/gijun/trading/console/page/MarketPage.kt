@@ -117,7 +117,7 @@ private fun RankTable(stocks: List<StockSummary>) {
                     Td {
                         Div({ classes("rank-stock") }) {
                             Span({ classes("rank-no") }) { Text((index + 1).toString()) }
-                            Avatar(stock.listing.symbol, stock.listing.name)
+                            Avatar(stock.listing)
                             AppLink(Route.stockUrl(stock.listing.symbol), "rank-link") {
                                 Span({ classes("rank-name") }) { Text(stock.listing.name) }
                                 Span({ classes("rank-symbol") }) { Text(stock.listing.symbol) }

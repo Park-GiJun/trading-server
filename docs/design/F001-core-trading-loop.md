@@ -44,6 +44,7 @@
 | 용어 | 코드 이름 | 뜻 |
 |---|---|---|
 | 종목 | `Listing` · `symbol` | 상장된 가상 종목. `symbol`은 대문자 영숫자 2~8자 (`TRDA`) |
+| 대표 이미지 | `imagePath` | 종목을 나타내는 그림의 경로(`/listings/<symbol>.webp`). 그림 파일은 콘솔이 내보낸다. 없을 수 있다 |
 | 기준가 | `referencePrice` | 상장 때 정한 가격. 첫 체결 전 봇의 참고값. M3부터 전일 종가로 갱신 |
 | 호가 단위 | `tickSize` | 가격이 지켜야 하는 최소 간격(원) |
 | 회원 | `User` · `userId` | 로그인 주체. 사람과 봇을 구분하지 않는다 |
@@ -203,12 +204,13 @@ stateDiagram-v2
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `listing` | `symbol`, `name`, `tick_size`, `reference_price`, `status`, `listed_at` | PK `symbol`. 상태 `REGISTERED` → `LISTED` → `DELISTED`. 시드는 마이그레이션이 `REGISTERED`로 넣는다 |
+| `listing` | `symbol`, `name`, `tick_size`, `reference_price`, `status`, `listed_at`, `image_path` | PK `symbol`. `image_path`는 NULL 이거나 `/listings/<symbol>.webp` 모양(CHECK). 상태 `REGISTERED` → `LISTED` → `DELISTED`. 시드는 마이그레이션이 `REGISTERED`로 넣는다 |
 | `quote` | `symbol`, `last_price`, `last_trade_id`, `day_open`, `day_high`, `day_low`, `day_volume`, `trading_date` | 체결 이벤트로만 갱신. `last_trade_id`보다 오래된 체결은 무시 |
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
 - 시드 종목은 가상 종목 10개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`이 정본이다.
+- 대표 이미지는 경로만 `listing.image_path`에 둔다(`V3__listing_image.sql`). 그림 파일은 `stock-service`가 갖지 않고 콘솔의 정적 파일이다(ADR-0008). `GET /api/stocks` · `GET /api/stocks/{symbol}` 응답에 `imagePath`(없으면 `null`)로 싣는다. `stock.listing.listed.v1`에는 싣지 않는다 (받는 쪽인 account · order 가 쓰지 않는다).
 
 ## 6. 진입점 API (gateway 뒤)
 

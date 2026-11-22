@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.trading.console.Backend
 import com.gijun.trading.console.Router
 import com.gijun.trading.console.api.ApiException
+import com.gijun.trading.console.model.Listing
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.attributes.type
@@ -16,6 +17,7 @@ import org.jetbrains.compose.web.dom.A
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.H2
+import org.jetbrains.compose.web.dom.Img
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Span
@@ -211,15 +213,25 @@ fun Badge(
 
 @Composable
 fun Avatar(
-    symbol: String,
-    name: String,
+    listing: Listing,
     large: Boolean = false,
 ) {
     Span({
-        classes("avatar", "is-tone-" + symbol.sumOf { it.code } % AVATAR_TONES)
+        classes("avatar", "is-tone-" + listing.symbol.sumOf { it.code } % AVATAR_TONES)
         if (large) classes("is-lg")
         attr("aria-hidden", "true")
-    }) { Text(name.take(1)) }
+    }) {
+        Text(listing.name.take(1))
+        val imagePath = listing.imagePath
+        if (imagePath != null) {
+            Img(src = imagePath, alt = "", attrs = {
+                classes("avatar-image")
+                attr("loading", "lazy")
+                attr("decoding", "async")
+                attr("onerror", "this.remove()")
+            })
+        }
+    }
 }
 
 @Composable

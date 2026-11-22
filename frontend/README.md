@@ -45,6 +45,7 @@ Jenkins 잡 `trading-server` 에서는 `SERVICE=console` 을 고른다.
 | `commonMain/.../demo` | `DemoExchange`(더미 거래소) · 시드 종목 · `DemoSnapshot`(계좌 쪽 저장본) |
 | `jsMain/.../ui` | 디자인 시스템을 감싼 공통 부품 (`DsGrid`, `Button`, `Avatar`, `Shell`, `CandleChart`) |
 | `jsMain/.../page` | 화면 |
+| `jsMain/resources/listings` | 종목 대표 이미지(`<SYMBOL>.webp`, 256px)와 만들 때 쓴 지시문 `prompts.json`. FLUX 로 만들었다 |
 | `jsMain/resources/ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물. 직접 고치지 않는다 |
 
 ## 규칙

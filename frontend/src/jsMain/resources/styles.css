@@ -220,6 +220,8 @@ table { border-collapse: collapse; }
 @media (prefers-reduced-motion: reduce) { .spinner-icon { animation: none; } }
 
 .avatar {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex: none;
@@ -229,6 +231,7 @@ table { border-collapse: collapse; }
   font-size: var(--ds-font-size-body-lg);
   font-weight: var(--ds-font-weight-bold);
 }
+.avatar-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .avatar.is-lg { width: var(--ds-space-48); height: var(--ds-space-48); font-size: var(--ds-font-size-title-sm); }
 .avatar.is-tone-0 { background: var(--ds-color-brand-soft); color: var(--ds-color-brand-soft-text); }
 .avatar.is-tone-1 { background: var(--ds-color-status-success-bg); color: var(--ds-color-status-success-text); }
