@@ -22,6 +22,8 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Button as HtmlButton
 
+private const val AVATAR_TONES = 4
+
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
 
@@ -142,6 +144,7 @@ fun Button(
     variant: ButtonVariant = ButtonVariant.Secondary,
     icon: String? = null,
     small: Boolean = false,
+    large: Boolean = false,
     block: Boolean = false,
     enabled: Boolean = true,
     submit: Boolean = false,
@@ -151,6 +154,7 @@ fun Button(
     HtmlButton({
         classes(*variant.classNames.toTypedArray())
         if (small) classes("ds-button-sm")
+        if (large) classes("ds-button-lg")
         if (block) classes("ds-button-block")
         if (extraClass != null) classes(extraClass)
         type(if (submit) ButtonType.Submit else ButtonType.Button)
@@ -203,6 +207,19 @@ fun Badge(
         classes("ds-badge")
         if (tone != null) classes("ds-badge-${tone.key}")
     }) { Text(label) }
+}
+
+@Composable
+fun Avatar(
+    symbol: String,
+    name: String,
+    large: Boolean = false,
+) {
+    Span({
+        classes("avatar", "is-tone-" + symbol.sumOf { it.code } % AVATAR_TONES)
+        if (large) classes("is-lg")
+        attr("aria-hidden", "true")
+    }) { Text(name.take(1)) }
 }
 
 @Composable

@@ -17,6 +17,7 @@ import com.gijun.trading.console.model.StockSummary
 import com.gijun.trading.console.model.Trade
 import com.gijun.trading.console.nav.Route
 import com.gijun.trading.console.ui.AppLink
+import com.gijun.trading.console.ui.Avatar
 import com.gijun.trading.console.ui.Badge
 import com.gijun.trading.console.ui.Button
 import com.gijun.trading.console.ui.ButtonVariant
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Table
 import org.jetbrains.compose.web.dom.Tbody
@@ -47,6 +49,7 @@ import org.jetbrains.compose.web.dom.Tr
 import org.jetbrains.compose.web.dom.Button as HtmlButton
 
 private const val BAR_SCALE = 100
+private const val BASIS_POINTS = 10_000L
 
 @Composable
 fun StockPage(symbol: String) {
@@ -80,29 +83,30 @@ private fun StockView(stock: StockSummary) {
         }
     val orders = rememberLoad(symbol, signedIn) { if (signedIn) Backend.api.orders() else emptyList() }
 
-    PageHeader(
-        title = listing.name,
-        sub = symbol,
-        lead = {
-            AppLink(Route.MARKET_URL, "page-back") {
-                Icon("chevron-left")
-                Span { Text("종목 목록") }
-            }
-        },
-    )
-    Div({ classes("quote-bar") }) {
-        Div({ classes("quote-price", directionClass(stock.change)) }) {
-            Span({ classes("quote-last") }) { Text(Format.won(stock.quote.lastPrice)) }
-            Span({ classes("quote-change") }) {
-                Text(Format.signedWon(stock.change) + "  " + Format.rate(stock.changeBasisPoints))
-            }
+    Div({ classes("stock-head") }) {
+        AppLink(Route.MARKET_URL, "page-back") {
+            Icon("chevron-left")
+            Span { Text("종목 목록") }
         }
-        Div({ classes("stats") }) {
-            Stat("기준가", Format.won(listing.referencePrice))
-            Stat("시가", Format.won(stock.quote.dayOpen))
-            Stat("고가", Format.won(stock.quote.dayHigh))
-            Stat("저가", Format.won(stock.quote.dayLow))
-            Stat("거래량", Format.quantity(stock.quote.dayVolume))
+        Div({ classes("stock-title") }) {
+            Avatar(symbol, listing.name, large = true)
+            H1({ classes("stock-name") }) { Text(listing.name) }
+            Span({ classes("stock-symbol") }) { Text(symbol) }
+        }
+        Div({ classes("stock-quote") }) {
+            Div({ classes("quote-price") }) {
+                Span({ classes("quote-last") }) { Text(Format.won(stock.quote.lastPrice)) }
+                Span({ classes("quote-change", directionClass(stock.change)) }) {
+                    Text("기준가보다 ${Format.signedWon(stock.change)} (${Format.rate(stock.changeBasisPoints)})")
+                }
+            }
+            Div({ classes("quote-stats") }) {
+                Stat("기준가", Format.won(listing.referencePrice))
+                Stat("시가", Format.won(stock.quote.dayOpen))
+                Stat("고가", Format.won(stock.quote.dayHigh))
+                Stat("저가", Format.won(stock.quote.dayLow))
+                Stat("거래량", Format.quantity(stock.quote.dayVolume))
+            }
         }
     }
     Div({ classes("stock-layout") }) {
@@ -143,39 +147,56 @@ private fun OrderBookView(
         attr("role", "group")
         attr("aria-label", "호가. 줄을 누르면 주문 가격에 들어갑니다")
     }) {
-        Div({ classes("book-head") }) {
+        Div({
+            classes("book-head")
+            attr("aria-hidden", "true")
+        }) {
+            Span { Text("매도 잔량") }
             Span { Text("가격") }
-            Span { Text("잔량") }
+            Span { Text("매수 잔량") }
         }
-        book.asks.sortedByDescending { it.price }.forEach { BookRow(it, "is-ask", reference, max, onPick) }
+        book.asks.sortedByDescending { it.price }.forEach { BookRow(it, Side.SELL, reference, max, onPick) }
         Div({ classes("book-last", directionClass(stock.change)) }) {
-            Span { Text(Format.number(stock.quote.lastPrice)) }
+            Span { Text("현재가 " + Format.number(stock.quote.lastPrice)) }
             Span { Text(Format.rate(stock.changeBasisPoints)) }
         }
-        book.bids.forEach { BookRow(it, "is-bid", reference, max, onPick) }
+        book.bids.forEach { BookRow(it, Side.BUY, reference, max, onPick) }
     }
 }
 
 @Composable
 private fun BookRow(
     level: BookLevel,
-    sideClass: String,
+    side: Side,
     reference: Long,
     max: Long,
     onPick: (Long) -> Unit,
 ) {
+    val rate = (level.price - reference) * BASIS_POINTS / reference
     HtmlButton({
         type(ButtonType.Button)
-        classes("book-row", sideClass)
-        attr("aria-label", "${Format.won(level.price)}, 잔량 ${Format.quantity(level.quantity)}. 주문 가격으로 넣기")
+        classes("book-row", if (side == Side.SELL) "is-ask" else "is-bid")
+        attr(
+            "aria-label",
+            "${side.label} 호가 ${Format.won(level.price)}, 기준가 대비 ${Format.rate(rate)}, 잔량 ${Format.quantity(level.quantity)}. 주문 가격으로 넣기",
+        )
         attr("style", "--book-fill: ${level.quantity * BAR_SCALE / max}%")
         onClick { onPick(level.price) }
     }) {
-        Span({ classes("book-price", directionClass(level.price - reference)) }) { Text(Format.number(level.price)) }
-        Span({ classes("book-quantity") }) {
-            if (level.ownQuantity > 0) Badge("내 주문 ${Format.number(level.ownQuantity)}", Tone.Info)
-            Text(Format.number(level.quantity))
+        if (side == Side.SELL) BookQuantity(level) else Span()
+        Span({ classes("book-price", directionClass(level.price - reference)) }) {
+            Span({ classes("book-price-value") }) { Text(Format.number(level.price)) }
+            Span({ classes("book-rate") }) { Text(Format.rate(rate)) }
         }
+        if (side == Side.BUY) BookQuantity(level) else Span()
+    }
+}
+
+@Composable
+private fun BookQuantity(level: BookLevel) {
+    Span({ classes("book-quantity") }) {
+        Span({ classes("book-quantity-value") }) { Text(Format.number(level.quantity)) }
+        if (level.ownQuantity > 0) Badge("내 주문 ${Format.number(level.ownQuantity)}", Tone.Info)
     }
 }
 

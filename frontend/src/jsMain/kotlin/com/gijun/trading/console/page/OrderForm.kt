@@ -168,6 +168,7 @@ fun OrderForm(
         Button(
             label = if (submitting) "주문 보내는 중" else "${draft.side.label} 주문",
             variant = ButtonVariant.Primary,
+            large = true,
             block = true,
             enabled = canSubmit,
             submit = true,

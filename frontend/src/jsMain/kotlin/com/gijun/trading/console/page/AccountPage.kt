@@ -21,6 +21,8 @@ import com.gijun.trading.console.ui.dsObject
 import com.gijun.trading.console.ui.escapeHtml
 import com.gijun.trading.console.ui.rememberLoad
 import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
 
 private const val BASIS_POINTS = 10_000L
 
@@ -86,17 +88,20 @@ fun AccountPage() {
     val profit = valuations.sumOf { it.profit }
     val cost = valuations.sumOf { it.holding.costBasis }
 
-    Div({ classes("stats", "stats-wide") }) {
-        Stat("총 자산", Format.won(summary.account.totalCash + stockValue), "현금 + 평가 금액")
-        Stat("주문 가능 현금", Format.won(summary.account.availableCash))
-        Stat("묶인 현금", Format.won(summary.account.reservedCash), "미체결 매수 주문")
-        Stat("평가 금액", Format.won(stockValue))
-        Stat(
-            label = "평가 손익",
-            value = Format.signedWon(profit),
-            note = Format.rate(if (cost == 0L) 0 else profit * BASIS_POINTS / cost),
-            direction = profit.compareTo(0),
-        )
+    val profitRate = if (cost == 0L) 0 else profit * BASIS_POINTS / cost
+    Div({ classes("account-hero") }) {
+        Div({ classes("account-total") }) {
+            Span({ classes("account-total-label") }) { Text("총 자산") }
+            Span({ classes("account-total-value") }) { Text(Format.won(summary.account.totalCash + stockValue)) }
+            Span({ classes("account-total-profit", directionClass(profit)) }) {
+                Text("평가 손익 ${Format.signedWon(profit)} (${Format.rate(profitRate)})")
+            }
+        }
+        Div({ classes("stats") }) {
+            Stat("주문 가능 현금", Format.won(summary.account.availableCash))
+            Stat("묶인 현금", Format.won(summary.account.reservedCash), "미체결 매수 주문")
+            Stat("평가 금액", Format.won(stockValue), "보유 수량 × 현재가")
+        }
     }
     Card("보유 종목") {
         DsGrid(

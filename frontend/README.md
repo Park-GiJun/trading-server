@@ -30,7 +30,7 @@
 | `commonMain/.../model` · `format` · `nav` | 모델, 주문 규칙, 숫자 · 시각 포맷, 라우트 |
 | `commonMain/.../api` | `TradingApi` 인터페이스. 화면은 이것만 부른다 |
 | `commonMain/.../demo` | `DemoExchange`(더미 거래소) · 시드 종목 |
-| `jsMain/.../ui` | 디자인 시스템을 감싼 공통 부품 (`DsGrid`, `Button`, `Shell`, `CandleChart`) |
+| `jsMain/.../ui` | 디자인 시스템을 감싼 공통 부품 (`DsGrid`, `Button`, `Avatar`, `Shell`, `CandleChart`) |
 | `jsMain/.../page` | 화면 |
 | `jsMain/resources/ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물. 직접 고치지 않는다 |
 
@@ -38,5 +38,6 @@
 
 - 화면 CSS(`styles.css`)는 `--ds-*` 토큰만 쓴다. 숫자 · hex 를 직접 쓰지 않는다. 앱 변수는 `--tc-*` 이고 기존 토큰을 가리키기만 한다.
 - 상승 · 매수는 빨강, 하락 · 매도는 파랑이다.
+- 배치는 토스증권 웹을 참고한다 (상단 바, 순위형 종목 목록, 차트 · 호가 · 주문 3단). 색 · 로고는 가져오지 않는다.
 - 소스에 주석을 쓰지 않는다.
 - 금액 · 수량은 `Long` 이다. `<ds-grid>` 에 넘길 때만 숫자로 바꾼다.
