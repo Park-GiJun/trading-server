@@ -7,9 +7,10 @@
 ## 현황 (2026-11-22, Claude · 사용자 위임)
 
 - 브랜치 `wt-console-frontend`, 워크트리 `~/.herdr/worktrees/trading-server/wt-console-frontend`.
-- `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 19개(`DemoExchangeTest` 12 · `FormatTest` 7).
-- 배포 번들을 임시 정적 서버(SPA fallback)로 띄우고 헤드리스 크롬으로 확인했다: 호가 아래 매수는 호가창 대기, 호가를 넘는 매수는 즉시 체결, 호가 단위가 틀리면 오류 표시와 버튼 잠금, 주문 내역에서 확인창을 거쳐 취소, 계좌 반영. 콘솔 오류 0건. 라이트 · 다크, 1440px · 390px.
-- **확인하지 않은 것**: `jsBrowserDevelopmentRun`(개발 서버), 키보드만으로 하는 조작, 스크린 리더, 매도 주문을 화면에서 내는 흐름(로직 테스트는 있다), 가입 탭.
+- `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과. 테스트 26개(`DemoExchangeTest` 12 · `DemoSnapshotTest` 7 · `FormatTest` 7).
+- 1~13 단계와 9-1(배치 개편)이 끝났다. 남은 것은 14 · 15(배포)이고 M4 "먼저 정할 설계" 1(위치 · 포트)을 기다린다.
+- 개발 서버(`jsBrowserDevelopmentRun`, 19530)와 배포 번들(임시 정적 서버, SPA fallback) 둘 다 헤드리스 크롬(CDP)으로 확인했다: 다섯 화면의 직접 주소 · 새로고침, 매수 · 매도의 대기와 즉시 체결, 일부 체결 뒤 취소, 잔고 부족 때 폼 잠금, 가입, 로그아웃 뒤 보호 화면, 모바일 주문 시트, 키보드만으로 로그인 → 주문 → 취소, 새로고침 뒤 주문 · 잔고 유지. 콘솔 오류 0건. 라이트 · 다크, 1440px · 1024px · 390px 에서 가로 넘침 없음.
+- **확인하지 않은 것**: 실제 스크린 리더(NVDA · VoiceOver)로 읽히는 순서와 문구(역할 · 이름 · `aria-live` 속성만 확인했다), 실제 휴대폰의 터치와 화면 키보드가 올라왔을 때의 주문 시트, 크롬 밖의 브라우저(Firefox · Safari), 명암비 측정. 모바일 주문 시트는 초점을 가두지 않는다. 확인창의 첫 초점이 "주문 취소" 버튼에 가는 것은 디자인 시스템의 동작이다.
 
 ## 단계
 
