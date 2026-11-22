@@ -380,7 +380,7 @@ class DemoExchange(
         const val REJECT_INSUFFICIENT_CASH = "INSUFFICIENT_CASH"
         const val REJECT_INSUFFICIENT_QUANTITY = "INSUFFICIENT_QUANTITY"
         const val BOOK_DEPTH = 10
-        private const val GRANT_REFERENCE = "grant"
+        private const val GRANT_REFERENCE = "계좌 개설"
         private const val MINUTE_MILLIS = 60_000L
         private const val HISTORY_MINUTES = 90
         private const val HISTORY_TRADES_PER_MINUTE = 3

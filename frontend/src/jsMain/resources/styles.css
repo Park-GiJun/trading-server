@@ -157,6 +157,7 @@ table { border-collapse: collapse; }
   border: var(--ds-border-width) solid var(--ds-card-border);
   border-radius: var(--ds-card-radius);
 }
+.card > .ds-segmented { align-self: flex-start; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-8); }
 .card-title {
   font-size: var(--ds-font-size-body-lg);
@@ -243,7 +244,7 @@ ds-grid.is-clickable [role="gridcell"] { cursor: pointer; }
 }
 .stock-main, .stock-side { display: flex; flex-direction: column; gap: var(--ds-space-16); min-width: 0; }
 
-.candle-chart { display: block; width: 100%; height: calc(var(--ds-space-64) * 4.5); }
+.candle-chart { display: block; width: 100%; height: auto; }
 .candle-grid { stroke: var(--ds-chart-grid); stroke-width: var(--ds-border-width); vector-effect: non-scaling-stroke; }
 .candle-axis { fill: var(--ds-chart-axis-text); font-size: var(--ds-chart-font-size); }
 .candle-axis.is-time { text-anchor: middle; }

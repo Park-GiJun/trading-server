@@ -48,7 +48,6 @@ fun CandleChart(
         classes("candle-chart")
         attr("role", "img")
         attr("aria-label", "1분 캔들 차트. 최근 ${visible.size}개, 저가 ${Format.won(lowest)}, 고가 ${Format.won(highest)}")
-        attr("preserveAspectRatio", "none")
     }) {
         for (index in 0..GRID_LINES) {
             val price = top - (top - bottom) * index / GRID_LINES
@@ -73,7 +72,7 @@ fun CandleChart(
         }
         val step = (visible.size / TIME_LABELS).coerceAtLeast(1)
         visible.forEachIndexed { index, candle ->
-            if (index % step == 0) {
+            if (index > 0 && index % step == 0) {
                 SvgText(
                     Format.minute(candle.bucketStart),
                     (offset + index + 0.5) * slot,

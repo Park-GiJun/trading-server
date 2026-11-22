@@ -30,6 +30,7 @@ import com.gijun.trading.console.ui.Tone
 import com.gijun.trading.console.ui.toast
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.InputType
+import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.Input

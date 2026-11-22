@@ -44,9 +44,11 @@ class FormatTest {
     fun 시각은_한국_시간으로_적는다() {
         assertEquals("09:00:00", Format.time(0))
         assertEquals("01-01 09:00:00", Format.dateTime(0))
-        assertEquals("12:00:00", Format.time(1_795_057_200_000L))
-        assertEquals("11-22 12:00:00", Format.dateTime(1_795_057_200_000L))
-        assertEquals("12:00", Format.minute(1_795_057_200_000L))
+        assertEquals("12:00:00", Format.time(1_795_316_400_000L))
+        assertEquals("11-22 12:00:00", Format.dateTime(1_795_316_400_000L))
+        assertEquals("12:00", Format.minute(1_795_316_400_000L))
+        assertEquals("11-23 00:30:00", Format.dateTime(1_795_316_400_000L + 12 * 3_600_000L + 30 * 60_000L))
+        assertEquals("02-29 09:00:00", Format.dateTime(1_709_164_800_000L))
     }
 
     @Test

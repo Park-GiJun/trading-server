@@ -123,6 +123,7 @@ trading-server/
 ├─ platform/                  api-gateway(진입점, JWT 검증) · discovery-server(Eureka) · config-server(설정, `config-repo/`)
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
+├─ frontend/                  콘솔 (KMP JS + Compose HTML, 독립 Gradle 빌드, ADR-0008). 지금은 더미 거래소로만 동작한다
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · kafka/create-topics.sh
 ├─ deploy/                    docker-compose.yml · .env.example (실제 .env는 미추적)
 └─ docs/                      설계 정본
