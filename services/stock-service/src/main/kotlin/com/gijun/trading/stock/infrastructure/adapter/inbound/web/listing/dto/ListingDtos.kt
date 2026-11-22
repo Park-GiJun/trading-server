@@ -9,6 +9,7 @@ data class ListingResponse(
     val tickSize: Long,
     val referencePrice: Long,
     val listedAt: Instant,
+    val imagePath: String?,
 ) {
     companion object {
         fun from(result: ListingResult): ListingResponse =
@@ -18,6 +19,7 @@ data class ListingResponse(
                 tickSize = result.tickSize,
                 referencePrice = result.referencePrice,
                 listedAt = result.listedAt,
+                imagePath = result.imagePath,
             )
     }
 }

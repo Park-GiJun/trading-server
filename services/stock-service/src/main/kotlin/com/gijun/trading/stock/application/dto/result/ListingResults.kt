@@ -10,6 +10,7 @@ data class ListingResult(
     val tickSize: Long,
     val referencePrice: Long,
     val listedAt: Instant,
+    val imagePath: String?,
 ) {
     companion object {
         fun from(model: ListingModel): ListingResult =
@@ -19,6 +20,7 @@ data class ListingResult(
                 tickSize = model.tickSize,
                 referencePrice = model.referencePrice,
                 listedAt = checkNotNull(model.listedAt) { "상장하지 않은 종목은 조회 결과로 내보내지 않는다: ${model.symbol}" },
+                imagePath = model.imagePath,
             )
     }
 }

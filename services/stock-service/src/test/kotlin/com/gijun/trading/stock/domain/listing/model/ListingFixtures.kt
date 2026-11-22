@@ -12,6 +12,7 @@ object ListingFixtures {
         name: String = "트레이드에이",
         tickSize: Long = 10,
         referencePrice: Long = 12_340,
+        imagePath: String? = null,
     ): ListingModel =
         ListingModel(
             symbol = Symbol(symbol),
@@ -20,10 +21,12 @@ object ListingFixtures {
             referencePrice = referencePrice,
             status = ListingStatus.REGISTERED,
             listedAt = null,
+            imagePath = imagePath,
         )
 
     fun listed(
         symbol: String = "TRDA",
         listedAt: Instant = LISTED_AT,
-    ): ListingModel = registered(symbol = symbol).list(listedAt)
+        imagePath: String? = null,
+    ): ListingModel = registered(symbol = symbol, imagePath = imagePath).list(listedAt)
 }

@@ -29,6 +29,24 @@ class ListingModelTest :
             listed.copy(status = ListingStatus.REGISTERED, listedAt = null) shouldBe registered
         }
 
+        test("대표 이미지 경로는 없거나 /listings/<SYMBOL>.webp 모양이다") {
+            registered.imagePath shouldBe null
+            registered.copy(imagePath = "/listings/TRDA.webp").imagePath shouldBe "/listings/TRDA.webp"
+
+            listOf(
+                "",
+                "listings/TRDA.webp",
+                "/listings/trda.webp",
+                "/listings/TRDA.png",
+                "/listings/../TRDA.webp",
+                "https://example.com/TRDA.webp",
+            ).forEach { path -> shouldThrow<IllegalArgumentException> { registered.copy(imagePath = path) } }
+        }
+
+        test("상장해도 대표 이미지 경로는 그대로다") {
+            registered.copy(imagePath = "/listings/TRDA.webp").list(now).imagePath shouldBe "/listings/TRDA.webp"
+        }
+
         test("상장은 원본을 바꾸지 않는다") {
             registered.list(now)
 
