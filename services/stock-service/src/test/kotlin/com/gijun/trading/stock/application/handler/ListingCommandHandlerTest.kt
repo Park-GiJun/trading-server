@@ -5,7 +5,6 @@ import com.gijun.trading.contracts.TradingTopics
 import com.gijun.trading.contracts.message.ListingListedV1
 import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
-import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxAppender
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxTable
 import com.gijun.trading.shared.testing.TestDatabase
@@ -95,7 +94,6 @@ class ListingCommandHandlerTest :
                     ListingListedV1(
                         symbol = Symbol("MOON"),
                         name = "달토끼전자",
-                        tickSize = TickSize(100),
                         referencePrice = Price(72_300),
                         listedAt = now,
                     )

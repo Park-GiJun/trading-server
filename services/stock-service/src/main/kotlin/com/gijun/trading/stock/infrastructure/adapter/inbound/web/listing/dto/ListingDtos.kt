@@ -6,7 +6,6 @@ import java.time.Instant
 data class ListingResponse(
     val symbol: String,
     val name: String,
-    val tickSize: Long,
     val referencePrice: Long,
     val listedAt: Instant,
     val imagePath: String?,
@@ -16,7 +15,6 @@ data class ListingResponse(
             ListingResponse(
                 symbol = result.symbol.value,
                 name = result.name,
-                tickSize = result.tickSize.value,
                 referencePrice = result.referencePrice.value,
                 listedAt = result.listedAt,
                 imagePath = result.imagePath,

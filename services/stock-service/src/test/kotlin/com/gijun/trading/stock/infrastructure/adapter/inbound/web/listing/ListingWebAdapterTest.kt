@@ -51,7 +51,7 @@ class ListingWebAdapterTest :
                 .jsonPath("$.data[0].name")
                 .isEqualTo("트레이드에이")
                 .jsonPath("$.data[0].tickSize")
-                .isEqualTo(10)
+                .doesNotExist()
                 .jsonPath("$.data[0].referencePrice")
                 .isEqualTo(12340)
                 .jsonPath("$.data[0].listedAt")
@@ -79,7 +79,7 @@ class ListingWebAdapterTest :
                 .jsonPath("$.data.symbol")
                 .isEqualTo("TRDA")
                 .jsonPath("$.data.tickSize")
-                .isEqualTo(10)
+                .doesNotExist()
 
             asked.map { it.symbol.value } shouldContainExactly listOf("TRDA")
         }
