@@ -1,3 +1,4 @@
 com.gijun.trading.shared.infrastructure.config.TradingPersistenceAutoConfiguration
 com.gijun.trading.shared.infrastructure.config.TradingKafkaAutoConfiguration
 com.gijun.trading.shared.infrastructure.config.TradingWebAutoConfiguration
+com.gijun.trading.shared.infrastructure.config.TradingOutboxAutoConfiguration
