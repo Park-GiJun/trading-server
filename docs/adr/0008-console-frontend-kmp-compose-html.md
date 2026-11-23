@@ -2,6 +2,7 @@
 
 - 상태: Accepted · 2026-11-22
 - 관련: [F001 §6 · §10](../design/F001-core-trading-loop.md), [ADR-0001](0001-inherit-reserve-server-skeleton.md), `CLAUDE.md` "모노레포 구조"
+- 위치(`frontend/`)와 소스 구조(`commonMain` · `jsMain` 한 모듈)는 [ADR-0009](0009-client-platform-layers.md) 가 대체한다. 지금 위치는 `client/` 이고 콘솔은 `client/web` 이다. 스택 · 화면 · 배포 결정은 그대로다.
 
 ## 맥락
 - 콘솔(프런트엔드)은 F001 §10 의 M4 다. 백엔드의 주문 → 체결 → 정산 루프(M1)는 아직 만드는 중이라 붙일 API 가 없다.

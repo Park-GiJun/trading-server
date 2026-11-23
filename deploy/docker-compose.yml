@@ -200,7 +200,7 @@ services:
 
   console:
     build:
-      context: ../frontend
+      context: ../client
       dockerfile: Dockerfile
     image: trading-console
     container_name: trading-console

@@ -224,9 +224,9 @@ stateDiagram-v2
 | account | `GET /api/accounts/me` | 현금(가능 · 묶임), 보유 종목(수량, 원가, 평균 단가) | 계좌 개설 전 404 `ACCOUNT_NOT_OPENED` |
 | account | `GET /api/accounts/me/ledger?cursor=` | 내 원장(`account_event`) | |
 | order | `POST /api/orders` + `Idempotency-Key` | 본문 `symbol`, `side`, `type=LIMIT`, `price`, `quantity`. **202** `orderId`, `status=PENDING` | 형식 · 호가 단위 400 `INVALID_ORDER`, 없는 종목 404 `LISTING_NOT_FOUND`, 같은 키 다른 본문 422 `IDEMPOTENCY_KEY_REUSED` |
-| order | `DELETE /api/orders/{orderId}` | 취소 요청. 202 `status=CANCEL_REQUESTED` | 남의 주문 404, `PENDING` · 끝난 주문 409 `ORDER_NOT_CANCELLABLE` |
+| order | `DELETE /api/orders/{orderId}` | 취소 요청. 202 `status=CANCEL_REQUESTED` | 남의 주문 · 없는 주문 404 `ORDER_NOT_FOUND`, `PENDING` · 끝난 주문 409 `ORDER_NOT_CANCELLABLE` |
 | order | `GET /api/orders?status=&symbol=&cursor=` | 내 주문 목록 | |
-| order | `GET /api/orders/{orderId}` | 주문 한 건(체결 수량 포함) | 남의 주문 404 |
+| order | `GET /api/orders/{orderId}` | 주문 한 건(체결 수량 포함) | 남의 주문 · 없는 주문 404 `ORDER_NOT_FOUND` |
 | stock | `GET /api/stocks` | 상장 종목 목록 + 현재가 | |
 | stock | `GET /api/stocks/{symbol}` | 종목 한 건 + 현재가 · 당일 시고저 · 거래량 | 404 `LISTING_NOT_FOUND` |
 | stock | `GET /api/stocks/{symbol}/candles?from=&to=` | 1분 캔들 | 범위 400 |

@@ -1,8 +1,8 @@
 # M4-01. 더미 거래소 콘솔
 
-> 근거: [ADR-0008](../../adr/0008-console-frontend-kmp-compose-html.md) · [F001 §2 · §6 · §8.2 · §8.3](../../design/F001-core-trading-loop.md) · `frontend/README.md`. 선행: 없음.
+> 근거: [ADR-0008](../../adr/0008-console-frontend-kmp-compose-html.md) · [F001 §2 · §6 · §8.2 · §8.3](../../design/F001-core-trading-loop.md) · [ADR-0009](../../adr/0009-client-platform-layers.md) · `client/README.md`. 선행: 없음.
 > 끝나면: 백엔드 없이 콘솔의 모든 화면을 눌러 볼 수 있고, 개발 서버와 컨테이너로 띄울 수 있다.
-> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14~17) → 다듬기(18~20) → 사이드바 · 아이콘 · 종목 50개(21~23) → 배포(24 · 25).
+> 순서: 골격(1) → 공통 로직(2) → 화면(3~6) → 확인(7) → 다듬기(8~13) → 배포(14~17) → 다듬기(18~20) → 사이드바 · 아이콘 · 종목 50개(21~23) → 배포(24 · 25) → 계층 나누기(26).
 
 ## 현황 (2026-11-22, Claude · 사용자 위임)
 
@@ -46,9 +46,11 @@
 - [x] 24. 21~23 을 홈서버에 올렸다 (2026-11-22, Claude · 사용자 지시): PR #14 를 머지한 master `f5501e4` 의 `frontend/` · `deploy/` 를 홈서버 `~/deploy-src/trading-server` 에 새로 풀고(앞 폴더는 `trading-server.prev-20261122-214754` 로 남겼다) compose 프로젝트 `trading` 의 `console` 만 빌드 · 기동했다(`--no-deps`, `APP_VERSION=f5501e4`). `deploy/docker-compose.yml` 이 `DB_USERNAME` 등을 필수로 읽어, `console` 은 쓰지 않는 그 값들을 자리표시 값으로 채워 돌렸다. 서버에 env 파일을 두지 않았다. 다른 컨테이너 9개는 다시 만들지 않았다(2일째 그대로). 공개 주소에서 `version.txt` = `f5501e4`, 사이드바 배치, 종목 50줄, 그림 52/52 로드, 새 favicon 링크, 가로 넘침 없음, 콘솔 오류 0건을 Chromium 으로 확인했다. 공개 주소에서 주문은 눌러 보지 않았다(같은 빌드를 로컬에서 세 브라우저로 확인했다, 23)
 - [x] 25. `infra/db/stock/V4__more_listings.sql` 을 홈서버 `trading_stock` 에 적용했다 (2026-11-22, Claude · 사용자 지시): `trading_app` 으로 한 트랜잭션(`psql -v ON_ERROR_STOP=1 -1`). 적용 전 10행(전부 `REGISTERED`, `image_path` 10행), 새 symbol 과 겹치는 행 0. 적용 뒤 50행 전부 `REGISTERED`, `image_path` 50행, 호가 단위에 어긋난 기준가 0행, symbol 50개가 `DemoListings` 와 같다. 적용한 때에는 홈서버의 `trading-stock-service` 가 상장 코드 이전 빌드라 종목이 전부 `REGISTERED` 였다. 같은 날 백엔드를 master `ca41cd4` 로 다시 올려 50종목이 `LISTED` 가 됐다 ([M1-03 현황](../M1/03-listing-account.md))
 
+- [x] 26. `frontend/` 를 `client/` 로 바꾸고 계층으로 나눴다 (2026-11-23, 사용자 지시, [ADR-0009](../../adr/0009-client-platform-layers.md)): 독립 빌드 안에 `contract`(F001 의 API 경로 · 헤더 · 에러코드 · 와이어 enum · 거래 규칙 값) · `core`(모델 · 규칙 · 포맷 · 라우트 · 화면 문구 · `TradingApi` · `KeyValueStore` / `EpochClock` 포트 · 세션 / 관심 종목 / 최근 본 종목 / 테마 저장소 · `Load`) · `demo`(더미 거래소 · `DemoRuntime`) · `web`(콘솔). 공통 셋은 js · jvm 둘 다로 빌드한다. 패키지는 `com.gijun.trading.client.*`. 화면 코드의 계약 문자열(`"INVALID_ORDER"` · `"INSUFFICIENT_CASH"` 등)과 `localStorage` 직접 호출을 없앴다. F001 §6 에 `ORDER_NOT_FOUND` 를 적었다. 저장본 형식은 그대로라(버전 2) 배포된 브라우저의 상태가 남는다. `./gradlew allTests` 통과(플랫폼마다 53개: contract 4 · core 24 · demo 25), `:web:jsBrowserDistribution` 통과, Dockerfile 의 단계 순서를 로컬 폴더에서 따라 해 번들이 나오는 것을 확인했다(Docker 데몬이 꺼져 있어 이미지 빌드는 하지 않았다). 배포 번들을 Playwright Chromium(Windows 헤드리스)으로 확인했다: 다섯 화면, 보호 화면, 로그인 저장, 주문 → 새로고침 뒤 주문 유지, 관심 종목, 테마 전환, 없는 종목 · 없는 화면, 1024 · 390px 가로 넘침 없음, 콘솔 오류 0건. 홈서버에는 올리지 않았다
+
 ## 확인 기준
 
-- `frontend/` 에서 `./gradlew jsNodeTest jsBrowserDistribution` 통과
+- `client/` 에서 `./gradlew allTests :web:jsBrowserDistribution` 통과
 - 개발 서버와 배포 번들 둘 다에서 다섯 화면이 뜨고, 주소를 직접 쳐도(새로고침) 같은 화면이 나온다
 - 주문 → 체결 → 취소 뒤: 묶인 현금 = 미체결 매수의 `가격 × 미체결 수량` 합, 계좌 화면의 총 자산 = 현금 + 평가 금액
 - 브라우저 콘솔 오류 0건
