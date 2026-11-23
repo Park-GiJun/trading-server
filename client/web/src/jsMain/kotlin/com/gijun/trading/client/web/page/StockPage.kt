@@ -150,7 +150,7 @@ private fun StockView(stock: StockSummary) {
     Div({ classes("stock-layout") }) {
         Div({ classes("stock-main") }) {
             Card("1분 캔들") {
-                LoadView(candles, "차트를 불러오는 중") { CandleChart(it, listing.tickSize) }
+                LoadView(candles, "차트를 불러오는 중") { CandleChart(it) }
             }
             Card("체결") {
                 LoadView(trades, "체결을 불러오는 중") { TradeTape(it) }

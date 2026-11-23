@@ -8,7 +8,9 @@ value class Price(
         require(value > 0) { "가격은 0보다 커야 한다: $value" }
     }
 
-    fun isOnTick(tickSize: TickSize): Boolean = value % tickSize.value == 0L
+    fun tickSize(): TickSize = TickSize.of(this)
+
+    fun isOnTick(): Boolean = value % tickSize().value == 0L
 
     operator fun times(quantity: Quantity): Amount = Amount(Math.multiplyExact(value, quantity.value))
 

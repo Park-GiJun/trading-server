@@ -26,7 +26,6 @@ class ListingCommandMessageAdapter(
                     ListingListedV1(
                         symbol = listing.symbol,
                         name = listing.name,
-                        tickSize = listing.tickSize,
                         referencePrice = listing.referencePrice,
                         listedAt = listedAt,
                     ),

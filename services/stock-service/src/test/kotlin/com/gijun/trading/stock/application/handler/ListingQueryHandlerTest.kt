@@ -58,7 +58,6 @@ class ListingQueryHandlerTest :
 
             result.symbol shouldBe Symbol("TRDA")
             result.name shouldBe listedA.name
-            result.tickSize shouldBe listedA.tickSize
             result.referencePrice shouldBe listedA.referencePrice
             result.listedAt shouldBe listedA.listedAt
         }

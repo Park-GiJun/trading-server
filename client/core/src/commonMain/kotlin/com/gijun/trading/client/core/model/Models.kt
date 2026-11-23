@@ -15,7 +15,6 @@ val OrderStatus.isActive: Boolean get() = this == OrderStatus.OPEN || this == Or
 data class Listing(
     val symbol: String,
     val name: String,
-    val tickSize: Long,
     val referencePrice: Long,
     val imagePath: String? = null,
 )

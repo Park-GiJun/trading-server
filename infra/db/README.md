@@ -22,6 +22,7 @@
    psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V2__listing.sql
    psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V3__listing_image.sql
    psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V4__more_listings.sql
+   psql -h <host> -p 5432 -U trading_app -d trading_stock   -f infra/db/stock/V5__tick_size_by_price_band.sql
    ```
 
 ## 규칙

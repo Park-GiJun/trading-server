@@ -11,5 +11,6 @@
 | [0007](0007-outbox-relay.md) | outbox는 서비스마다 한 줄로 도는 relay가 `id` 순으로 보내고, 실패하면 멈춘다 | Accepted |
 | [0008](0008-console-frontend-kmp-compose-html.md) | 콘솔은 Kotlin Multiplatform JS + Compose HTML 로 만들고, 백엔드 없이 더미 거래소로 먼저 화면을 완성한다 | Accepted |
 | [0009](0009-client-platform-layers.md) | 클라이언트는 `client/` 하나의 빌드에서 계약 · 공통 · 어댑터 · 플랫폼 앱 계층으로 나눈다 | Accepted |
+| [0010](0010-tick-size-by-price-band.md) | 호가 단위는 종목이 아니라 가격대가 정한다 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)

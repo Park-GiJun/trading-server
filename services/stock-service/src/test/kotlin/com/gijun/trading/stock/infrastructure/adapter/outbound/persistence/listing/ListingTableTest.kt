@@ -1,6 +1,7 @@
 package com.gijun.trading.stock.infrastructure.adapter.outbound.persistence.listing
 
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.shared.infrastructure.persistence.ConstraintViolations
 import com.gijun.trading.shared.testing.TestDatabase
 import com.gijun.trading.stock.application.port.outbound.persistence.ListingListedApplyResult
 import com.gijun.trading.stock.domain.listing.enums.ListingStatus
@@ -29,6 +30,26 @@ class ListingTableTest :
 
                 db.transactions.read { query.findBySymbol(registered.symbol) } shouldBe registered
                 db.transactions.read { query.findBySymbol(listed.symbol) } shouldBe listed
+            }
+        }
+
+        test("기준가가 그 가격대 호가에 맞지 않으면 DB 가 chk_listing_reference_price 로 막는다") {
+            TestDatabase.migrated("stock").use { db ->
+                listOf(2_001L, 12_345L, 72_350L, 312_100L).forEach { offTick ->
+                    val failure =
+                        shouldThrow<Exception> {
+                            db.transactions.write {
+                                ListingTable.insert {
+                                    it[symbol] = "ZZZZ"
+                                    it[name] = "가격대 검사"
+                                    it[referencePrice] = offTick
+                                    it[status] = ListingStatus.REGISTERED
+                                }
+                            }
+                        }
+
+                    ConstraintViolations.nameOf(failure) shouldBe "chk_listing_reference_price"
+                }
             }
         }
 

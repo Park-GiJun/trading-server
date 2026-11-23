@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.trading.client.contract.OrderStatus
 import com.gijun.trading.client.contract.Side
+import com.gijun.trading.client.contract.TickSizes
 import com.gijun.trading.client.core.api.ApiException
 import com.gijun.trading.client.core.format.Format
 import com.gijun.trading.client.core.model.AccountSummary
@@ -78,8 +79,8 @@ fun OrderForm(
     val availableQuantity = summary?.holdings?.firstOrNull { it.symbol == listing.symbol }?.availableQuantity ?: 0
     val price = draft.price
     val quantity = draft.quantity
-    val priceError = priceError(listing, draft.priceText, price)
-    val quantityError = quantityError(draft, listing, price, quantity, availableCash, availableQuantity)
+    val priceError = priceError(draft.priceText, price)
+    val quantityError = quantityError(draft, price, quantity, availableCash, availableQuantity)
     val maxQuantity =
         when (draft.side) {
             Side.BUY -> if (price != null && price > 0) availableCash / price else 0
@@ -138,7 +139,7 @@ fun OrderForm(
                 id(PRICE_NOTE_ID)
                 classes(if (priceError != null) "ds-field-error" else "ds-field-hint")
                 attr("aria-live", "polite")
-            }) { Text(priceError ?: "호가 단위 ${Format.won(listing.tickSize)}") }
+            }) { Text(priceError ?: "호가 단위 ${Format.won(TickSizes.of(OrderRules.snapToTick(draft.price ?: listing.referencePrice)))}") }
         }
 
         Div({ classes("ds-field") }) {
@@ -202,24 +203,21 @@ private fun step(
     listing: Listing,
     direction: Int,
 ) {
-    val base = OrderRules.snapToTick(listing, draft.price ?: listing.referencePrice)
-    draft.priceText = (base + direction * listing.tickSize).coerceAtLeast(listing.tickSize).toString()
+    draft.priceText = TickSizes.step(draft.price ?: listing.referencePrice, direction).toString()
 }
 
 private fun priceError(
-    listing: Listing,
     text: String,
     price: Long?,
 ): String? =
     when {
         text.isEmpty() -> "가격을 입력해 주세요"
         price == null -> "가격이 너무 큽니다"
-        else -> OrderRules.violation(listing, price, 1)
+        else -> OrderRules.violation(price, 1)
     }
 
 private fun quantityError(
     draft: OrderDraft,
-    listing: Listing,
     price: Long?,
     quantity: Long?,
     availableCash: Long,
@@ -229,7 +227,7 @@ private fun quantityError(
     if (quantity == null) return "수량이 너무 큽니다"
     if (quantity <= 0) return "수량은 1주 이상이어야 합니다"
     if (price == null || price <= 0) return null
-    OrderRules.violation(listing, OrderRules.snapToTick(listing, price), quantity)?.let { return it }
+    OrderRules.violation(OrderRules.snapToTick(price), quantity)?.let { return it }
     return when (draft.side) {
         Side.BUY -> if (OrderRules.amount(price, quantity) > availableCash) "주문 가능 현금이 부족합니다" else null
         Side.SELL -> if (quantity > availableQuantity) "주문 가능 수량이 부족합니다" else null

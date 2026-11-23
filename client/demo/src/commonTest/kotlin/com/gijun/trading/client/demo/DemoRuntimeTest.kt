@@ -22,7 +22,7 @@ class DemoRuntimeTest {
             val storage = InMemoryKeyValueStore()
             val runtime = DemoRuntime(storage, clock)
             val listing = DemoListings.ALL.first()
-            val order = runtime.api.placeOrder(PlaceOrderRequest(listing.symbol, Side.BUY, listing.tickSize, 1))
+            val order = runtime.api.placeOrder(PlaceOrderRequest(listing.symbol, Side.BUY, LOWEST_PRICE, 1))
 
             assertNotNull(storage.get(StorageKeys.DEMO_STATE))
             assertTrue(runtime.version.value > 0)
@@ -36,7 +36,7 @@ class DemoRuntimeTest {
             val storage = InMemoryKeyValueStore()
             val runtime = DemoRuntime(storage, clock)
             val listing = DemoListings.ALL.first()
-            runtime.api.placeOrder(PlaceOrderRequest(listing.symbol, Side.BUY, listing.tickSize, 1))
+            runtime.api.placeOrder(PlaceOrderRequest(listing.symbol, Side.BUY, LOWEST_PRICE, 1))
 
             runtime.reset()
             assertNull(storage.get(StorageKeys.DEMO_STATE))
@@ -57,3 +57,5 @@ class DemoRuntimeTest {
             assertNull(storage.get(StorageKeys.DEMO_STATE))
         }
 }
+
+private const val LOWEST_PRICE = 1L

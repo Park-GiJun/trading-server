@@ -32,6 +32,8 @@
 - [x] 6. 상장 이벤트: 5와 같은 트랜잭션에서 `ListingListedV1`을 outbox에 넣는다(`ListingCommandMessagePort.appendListed`). 키 `symbol`, `eventId = listing-listed:<symbol>`. 모델 → 페이로드 변환은 메시지 어댑터가 한다 (Claude, 사용자 위임)
 - [x] 6-1. 상장 UseCase를 부르는 입구: `ListingStartupAdapter`가 `ApplicationReadyEvent`에서 한 번 부른다 (F001 §8.1). outbox relay(01-8)가 없어 이벤트는 outbox에 쌓이기만 한다 (Claude, 사용자 위임)
 - [x] 7. 조회: `GET /api/stocks`(`LISTED`만) · `GET /api/stocks/{symbol}`(`LISTED`가 아니거나 없거나 형식이 틀리면 404 `LISTING_NOT_FOUND`). 응답은 종목 값(`symbol` · `name` · `tickSize` · `referencePrice` · `listedAt`)이고, 현재가 · 당일 시고저 · 거래량은 M2에서 필드를 더한다 (Claude, 사용자 위임)
+- [x] 7-2. 호가 단위를 가격대 표로 바꿨다 (ADR-0010): `TickSize.of(price)` · `Price.isOnTick()`, `ListingModel` · `ListingTable` · 조회 응답 · `ListingListedV1`에서 `tickSize`를 뺐다. `infra/db/stock/V5__tick_size_by_price_band.sql`(컬럼 제거, 가격대 CHECK)은 embedded-postgres 테스트로 확인했다
+- [ ] 7-3. 홈서버: 새 stock-service를 배포한 뒤 V5를 `trading_stock`에 `trading_app`으로 적용한다 (옛 코드는 `tick_size`를 읽는다)
 
 **account-service**
 

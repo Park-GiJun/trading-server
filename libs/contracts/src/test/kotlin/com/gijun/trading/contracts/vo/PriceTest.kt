@@ -24,12 +24,25 @@ class PriceTest :
             checkAll(Arb.long(max = 0L)) { value -> shouldThrow<IllegalArgumentException> { Price(value) } }
         }
 
-        test("호가 단위의 배수인지 본다") {
-            Price(12_340).isOnTick(TickSize(10)) shouldBe true
-            Price(10).isOnTick(TickSize(10)) shouldBe true
-            Price(12_345).isOnTick(TickSize(10)) shouldBe false
-            Price(5).isOnTick(TickSize(10)) shouldBe false
-            Price(7).isOnTick(TickSize(1)) shouldBe true
+        test("가격대의 호가 단위를 안다") {
+            Price(1_999).tickSize() shouldBe TickSize(1)
+            Price(2_000).tickSize() shouldBe TickSize(5)
+            Price(12_340).tickSize() shouldBe TickSize(10)
+        }
+
+        test("그 가격대 호가 단위의 배수인지 본다") {
+            Price(1_999).isOnTick() shouldBe true
+            Price(2_000).isOnTick() shouldBe true
+            Price(2_001).isOnTick() shouldBe false
+            Price(2_005).isOnTick() shouldBe true
+            Price(12_340).isOnTick() shouldBe true
+            Price(12_345).isOnTick() shouldBe false
+            Price(72_300).isOnTick() shouldBe true
+            Price(72_350).isOnTick() shouldBe false
+            Price(312_000).isOnTick() shouldBe true
+            Price(312_100).isOnTick() shouldBe false
+            Price(1_000_000).isOnTick() shouldBe true
+            Price(1_000_500).isOnTick() shouldBe false
         }
 
         test("가격 × 수량은 금액이다") {

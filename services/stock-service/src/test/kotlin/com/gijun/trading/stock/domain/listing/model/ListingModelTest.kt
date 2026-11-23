@@ -2,7 +2,6 @@ package com.gijun.trading.stock.domain.listing.model
 
 import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
-import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.stock.domain.listing.enums.ListingStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -17,7 +16,6 @@ class ListingModelTest :
             ListingModel(
                 symbol = Symbol("TRDA"),
                 name = "트레이드에이",
-                tickSize = TickSize(10),
                 referencePrice = Price(12_340),
                 status = ListingStatus.REGISTERED,
                 listedAt = null,
@@ -74,25 +72,21 @@ class ListingModelTest :
             shouldThrow<IllegalArgumentException> { registered.copy(status = ListingStatus.DELISTED) }
         }
 
-        test("이름과 기준가 · 호가 단위의 짝을 검증한다") {
+        test("이름과 기준가가 그 가격대 호가에 맞는지 검증한다") {
             shouldThrow<IllegalArgumentException> { registered.copy(name = " ") }
-            shouldThrow<IllegalArgumentException> { registered.copy(tickSize = TickSize(50)) }
+            shouldThrow<IllegalArgumentException> { registered.copy(referencePrice = Price(12_345)) }
+            shouldThrow<IllegalArgumentException> { registered.copy(referencePrice = Price(72_350)) }
         }
 
-        test("기준가가 호가 단위 하나와 같아도 된다") {
-            registered.copy(tickSize = TickSize(100), referencePrice = Price(100)).referencePrice shouldBe Price(100)
+        test("기준가는 가격대마다 다른 호가 단위를 따른다") {
+            registered.copy(referencePrice = Price(1_999)).referencePrice shouldBe Price(1_999)
+            registered.copy(referencePrice = Price(72_300)).referencePrice shouldBe Price(72_300)
+            registered.copy(referencePrice = Price(312_000)).referencePrice shouldBe Price(312_000)
         }
 
         test("LISTED 종목만 거래할 수 있다") {
             registered.isTradable() shouldBe false
             registered.list(now).isTradable() shouldBe true
             registered.copy(status = ListingStatus.DELISTED, listedAt = now).isTradable() shouldBe false
-        }
-
-        test("가격은 호가 단위의 배수여야 한다") {
-            registered.isOnTick(Price(12_340)) shouldBe true
-            registered.isOnTick(Price(10)) shouldBe true
-            registered.isOnTick(Price(12_345)) shouldBe false
-            registered.isOnTick(Price(5)) shouldBe false
         }
     })

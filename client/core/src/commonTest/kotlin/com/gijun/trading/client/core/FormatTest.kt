@@ -1,7 +1,6 @@
 package com.gijun.trading.client.core
 
 import com.gijun.trading.client.core.format.Format
-import com.gijun.trading.client.core.model.Listing
 import com.gijun.trading.client.core.model.OrderRules
 import com.gijun.trading.client.core.nav.MenuItem
 import com.gijun.trading.client.core.nav.Route
@@ -12,8 +11,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FormatTest {
-    private val listing = Listing("MOON", "달토끼전자", 100, 72_300)
-
     @Test
     fun 숫자는_세_자리마다_쉼표를_넣는다() {
         assertEquals("0", Format.number(0))
@@ -53,13 +50,13 @@ class FormatTest {
 
     @Test
     fun 주문_규칙은_수량_가격_호가_단위_한도를_차례로_본다() {
-        assertNull(OrderRules.violation(listing, 72_300, 1))
-        assertNotNull(OrderRules.violation(listing, 72_300, 0))
-        assertNotNull(OrderRules.violation(listing, 0, 1))
-        assertNotNull(OrderRules.violation(listing, 72_350, 1))
-        assertNotNull(OrderRules.violation(listing, 72_300, OrderRules.MAX_ORDER_AMOUNT))
-        assertEquals(72_300, OrderRules.snapToTick(listing, 72_399))
-        assertEquals(100, OrderRules.snapToTick(listing, 1))
+        assertNull(OrderRules.violation(72_300, 1))
+        assertNotNull(OrderRules.violation(72_300, 0))
+        assertNotNull(OrderRules.violation(0, 1))
+        assertNotNull(OrderRules.violation(72_350, 1))
+        assertNotNull(OrderRules.violation(72_300, OrderRules.MAX_ORDER_AMOUNT))
+        assertEquals(72_300, OrderRules.snapToTick(72_399))
+        assertEquals(1, OrderRules.snapToTick(1))
     }
 
     @Test

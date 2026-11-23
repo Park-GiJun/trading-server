@@ -14,7 +14,7 @@ class PortfolioTest {
     private fun stock(
         symbol: String,
         lastPrice: Long,
-    ): StockSummary = StockSummary(Listing(symbol, symbol, 10, lastPrice), Quote(lastPrice, lastPrice, lastPrice, lastPrice, 0))
+    ): StockSummary = StockSummary(Listing(symbol, symbol, lastPrice), Quote(lastPrice, lastPrice, lastPrice, lastPrice, 0))
 
     @Test
     fun 총_자산은_현금과_평가_금액의_합이고_손익은_원가와의_차이다() {

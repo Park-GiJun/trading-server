@@ -4,6 +4,7 @@ import com.gijun.trading.client.contract.ApiErrorCode
 import com.gijun.trading.client.contract.HoldRejectReason
 import com.gijun.trading.client.contract.OrderStatus
 import com.gijun.trading.client.contract.Side
+import com.gijun.trading.client.contract.TickSizes
 import com.gijun.trading.client.contract.TradingRules
 import com.gijun.trading.client.core.api.ApiException
 import com.gijun.trading.client.core.model.Account
@@ -126,7 +127,7 @@ class DemoExchange(
         now: Long,
     ): Order {
         val market = market(request.symbol)
-        OrderRules.violation(market.listing, request.price, request.quantity)?.let { throw ApiException(ApiErrorCode.INVALID_ORDER, it) }
+        OrderRules.violation(request.price, request.quantity)?.let { throw ApiException(ApiErrorCode.INVALID_ORDER, it) }
         orderCount += 1
         revision += 1
         val order =
@@ -319,7 +320,7 @@ class DemoExchange(
             }
         val pull = if (random.nextInt(DRIFT_ODDS) == 0) drift else 0
         val steps = random.nextInt(-MAX_STEP, MAX_STEP + 1) + pull
-        val price = (market.lastPrice + steps * listing.tickSize).coerceAtLeast(listing.tickSize)
+        val price = TickSizes.step(market.lastPrice, steps)
         val quantity = random.nextLong(1, MAX_TRADE_QUANTITY + 1)
         val takerSide = if (random.nextBoolean()) Side.BUY else Side.SELL
         return recordTrade(market, price, quantity, takerSide, now)
@@ -354,13 +355,18 @@ class DemoExchange(
     }
 
     private fun rebuildBook(market: MarketState) {
-        val tick = market.listing.tickSize
         market.asks.clear()
         market.bids.clear()
+        var ask = market.lastPrice
+        var bid = market.lastPrice
         for (step in 1..BOOK_DEPTH) {
-            market.asks += LevelState(market.lastPrice + step * tick, random.nextLong(MIN_LEVEL_QUANTITY, MAX_LEVEL_QUANTITY + 1))
-            val bid = market.lastPrice - step * tick
-            if (bid > 0) market.bids += LevelState(bid, random.nextLong(MIN_LEVEL_QUANTITY, MAX_LEVEL_QUANTITY + 1))
+            ask = TickSizes.up(ask)
+            market.asks += LevelState(ask, random.nextLong(MIN_LEVEL_QUANTITY, MAX_LEVEL_QUANTITY + 1))
+            val lower = TickSizes.down(bid)
+            if (lower < bid) {
+                bid = lower
+                market.bids += LevelState(bid, random.nextLong(MIN_LEVEL_QUANTITY, MAX_LEVEL_QUANTITY + 1))
+            }
         }
     }
 
