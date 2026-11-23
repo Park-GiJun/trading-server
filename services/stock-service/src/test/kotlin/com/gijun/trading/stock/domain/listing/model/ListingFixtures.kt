@@ -1,6 +1,8 @@
 package com.gijun.trading.stock.domain.listing.model
 
+import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.stock.domain.listing.enums.ListingStatus
 import java.time.Instant
 
@@ -17,8 +19,8 @@ object ListingFixtures {
         ListingModel(
             symbol = Symbol(symbol),
             name = name,
-            tickSize = tickSize,
-            referencePrice = referencePrice,
+            tickSize = TickSize(tickSize),
+            referencePrice = Price(referencePrice),
             status = ListingStatus.REGISTERED,
             listedAt = null,
             imagePath = imagePath,

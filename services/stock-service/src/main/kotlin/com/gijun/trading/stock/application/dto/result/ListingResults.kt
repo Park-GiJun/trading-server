@@ -1,14 +1,16 @@
 package com.gijun.trading.stock.application.dto.result
 
+import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.stock.domain.listing.model.ListingModel
 import java.time.Instant
 
 data class ListingResult(
     val symbol: Symbol,
     val name: String,
-    val tickSize: Long,
-    val referencePrice: Long,
+    val tickSize: TickSize,
+    val referencePrice: Price,
     val listedAt: Instant,
     val imagePath: String?,
 ) {

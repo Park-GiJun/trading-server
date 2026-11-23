@@ -16,8 +16,8 @@ data class ListingResponse(
             ListingResponse(
                 symbol = result.symbol.value,
                 name = result.name,
-                tickSize = result.tickSize,
-                referencePrice = result.referencePrice,
+                tickSize = result.tickSize.value,
+                referencePrice = result.referencePrice.value,
                 listedAt = result.listedAt,
                 imagePath = result.imagePath,
             )
