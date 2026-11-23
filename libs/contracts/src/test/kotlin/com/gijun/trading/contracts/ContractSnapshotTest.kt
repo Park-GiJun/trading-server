@@ -15,7 +15,6 @@ import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Quantity
 import com.gijun.trading.contracts.vo.Side
 import com.gijun.trading.contracts.vo.Symbol
-import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.contracts.vo.UserId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -118,7 +117,6 @@ class ContractSnapshotTest :
                     ListingListedV1(
                         symbol = Symbol("TRDA"),
                         name = "트레이드에이",
-                        tickSize = TickSize(10),
                         referencePrice = Price(12_340),
                         listedAt = at,
                     ),
@@ -136,21 +134,27 @@ class ContractSnapshotTest :
         }
 
         test("stock.listing.listed.v1 은 모르는 필드가 추가돼도 읽는다") {
-            val withExtra = edited(TradingTopics.LISTING_LISTED_V1, "\"tickSize\":", "\"newField\": \"x\", \"tickSize\":")
+            val withExtra = edited(TradingTopics.LISTING_LISTED_V1, "\"referencePrice\":", "\"newField\": \"x\", \"referencePrice\":")
 
             ContractJson.readEnvelope<ListingListedV1>(withExtra).payload shouldBe listed.payload
         }
 
-        test("stock.listing.listed.v1 은 tickSize 가 빠지면 읽지 못한다") {
-            val withoutTickSize = edited(TradingTopics.LISTING_LISTED_V1, "\"tickSize\": 10,", "")
+        test("stock.listing.listed.v1 은 referencePrice 가 빠지면 읽지 못한다") {
+            val withoutReferencePrice = edited(TradingTopics.LISTING_LISTED_V1, "\"referencePrice\": 12340,", "")
 
-            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(withoutTickSize) }
+            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(withoutReferencePrice) }
         }
 
-        test("stock.listing.listed.v1 은 tickSize 가 null 이면 0 으로 읽지 않고 실패한다") {
-            val nullTickSize = edited(TradingTopics.LISTING_LISTED_V1, "\"tickSize\": 10", "\"tickSize\": null")
+        test("stock.listing.listed.v1 은 옛 행의 tickSize 를 무시하고 읽는다") {
+            val withTickSize = edited(TradingTopics.LISTING_LISTED_V1, "\"referencePrice\":", "\"tickSize\": 10, \"referencePrice\":")
 
-            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(nullTickSize) }
+            ContractJson.readEnvelope<ListingListedV1>(withTickSize).payload shouldBe listed.payload
+        }
+
+        test("stock.listing.listed.v1 은 referencePrice 가 null 이면 0 으로 읽지 않고 실패한다") {
+            val nullReferencePrice = edited(TradingTopics.LISTING_LISTED_V1, "\"referencePrice\": 12340", "\"referencePrice\": null")
+
+            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(nullReferencePrice) }
         }
 
         test("stock.listing.listed.v1 은 symbol 형식이 틀리면 읽지 못한다") {
@@ -165,18 +169,14 @@ class ContractSnapshotTest :
             shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(offTick) }
         }
 
-        test("ListingListedV1 은 이름과 기준가 · 호가 단위의 짝을 검증한다") {
+        test("ListingListedV1 은 이름과 기준가가 그 가격대 호가에 맞는지 검증한다") {
             val valid = listed.payload
 
             shouldThrow<IllegalArgumentException> { valid.copy(name = " ") }
-            shouldThrow<IllegalArgumentException> { valid.copy(tickSize = TickSize(50)) }
-            valid.copy(tickSize = TickSize(100), referencePrice = Price(100)).referencePrice shouldBe Price(100)
-        }
-
-        test("stock.listing.listed.v1 은 tickSize 가 0 이면 읽지 못한다") {
-            val zeroTick = edited(TradingTopics.LISTING_LISTED_V1, "\"tickSize\": 10", "\"tickSize\": 0")
-
-            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(zeroTick) }
+            shouldThrow<IllegalArgumentException> { valid.copy(referencePrice = Price(12_345)) }
+            shouldThrow<IllegalArgumentException> { valid.copy(referencePrice = Price(2_001)) }
+            valid.copy(referencePrice = Price(1_999)).referencePrice shouldBe Price(1_999)
+            valid.copy(referencePrice = Price(312_000)).referencePrice shouldBe Price(312_000)
         }
 
         test("stock.listing.listed.v1 은 referencePrice 가 음수면 읽지 못한다") {

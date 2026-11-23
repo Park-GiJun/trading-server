@@ -22,6 +22,25 @@ class TickSizeTest :
             listOf(0L, -1L, Long.MIN_VALUE).forEach { value -> shouldThrow<IllegalArgumentException> { TickSize(value) } }
         }
 
+        test("호가 단위는 가격대가 정한다 (ADR-0010)") {
+            listOf(
+                1L to 1L,
+                1_999L to 1L,
+                2_000L to 5L,
+                4_999L to 5L,
+                5_000L to 10L,
+                19_999L to 10L,
+                20_000L to 50L,
+                49_999L to 50L,
+                50_000L to 100L,
+                199_999L to 100L,
+                200_000L to 500L,
+                499_999L to 500L,
+                500_000L to 1_000L,
+                Long.MAX_VALUE to 1_000L,
+            ).forEach { (price, tick) -> TickSize.of(Price(price)) shouldBe TickSize(tick) }
+        }
+
         test("JSON 에서는 정수다") {
             val json = ContractJson.write(TickSizeHolder(TickSize(10)))
 
