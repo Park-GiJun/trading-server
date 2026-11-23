@@ -1,0 +1,66 @@
+package com.gijun.trading.client.demo
+
+import com.gijun.trading.client.core.model.Listing
+
+object DemoListings {
+    val ALL: List<Listing> =
+        listOf(
+            listing("ACRN", "도토리가구", 10, 5_730),
+            listing("BEAR", "반달곰제과", 10, 4_120),
+            listing("BEES", "꿀단지농산", 10, 3_580),
+            listing("BOLT", "번개모빌리티", 100, 184_500),
+            listing("CAML", "사막낙타여행", 50, 14_200),
+            listing("CLAM", "조개진주", 50, 18_900),
+            listing("CMLA", "동백꽃화장품", 50, 27_300),
+            listing("CORL", "산호초조선", 50, 16_750),
+            listing("CRAB", "꽃게수산", 10, 1_930),
+            listing("CRNE", "두루미중공업", 100, 52_300),
+            listing("CTTN", "솜사탕바이오", 50, 28_450),
+            listing("DKBI", "도깨비소프트", 100, 312_000),
+            listing("DLPN", "돌고래건설", 10, 4_870),
+            listing("DRGN", "청룡반도체", 100, 88_900),
+            listing("DRUM", "북소리엔터", 50, 23_750),
+            listing("DUCK", "오리배관광", 10, 2_210),
+            listing("FOXY", "여우비패션", 10, 9_360),
+            listing("FROG", "청개구리제약", 10, 8_150),
+            listing("GLOW", "반딧불에너지", 50, 15_600),
+            listing("GLXY", "은하수통신", 50, 41_250),
+            listing("HDGH", "고슴도치보안", 10, 6_420),
+            listing("JARS", "장독대발효", 10, 7_250),
+            listing("KITE", "방패연완구", 10, 2_890),
+            listing("KOAL", "코알라침구", 50, 21_600),
+            listing("LAMP", "호롱불조명", 10, 4_460),
+            listing("MAGP", "까치방송", 10, 9_720),
+            listing("MILK", "젖소유업", 10, 6_180),
+            listing("MOLE", "두더지광업", 10, 6_970),
+            listing("MOON", "달토끼전자", 100, 72_300),
+            listing("OTTR", "수달물류", 10, 1_280),
+            listing("OWLS", "부엉이교육", 10, 7_840),
+            listing("PHNX", "불사조철강", 100, 74_600),
+            listing("PINE", "솔방울리조트", 10, 8_480),
+            listing("PNDA", "대왕판다게임즈", 50, 36_400),
+            listing("PNGN", "펭귄냉장", 10, 3_150),
+            listing("PUFF", "민들레제지", 10, 1_560),
+            listing("RAIN", "무지개화학", 100, 96_800),
+            listing("RCKT", "별똥별우주항공", 100, 61_800),
+            listing("ROBO", "깡통로보틱스", 50, 32_150),
+            listing("SEAL", "물범항공", 50, 12_350),
+            listing("SHEP", "구름양섬유", 50, 10_850),
+            listing("SNAL", "달팽이택배", 10, 1_070),
+            listing("SQRL", "다람쥐저축은행", 10, 2_760),
+            listing("STAR", "별사탕식품", 10, 8_910),
+            listing("TIGR", "호랑이증권", 50, 45_650),
+            listing("TOFU", "모두부외식", 10, 3_840),
+            listing("TRTL", "거북이보험", 10, 5_390),
+            listing("UNCN", "유니콘핀테크", 100, 113_500),
+            listing("WHAL", "구름고래해운", 10, 2_340),
+            listing("WIND", "바람개비풍력", 50, 19_450),
+        )
+
+    private fun listing(
+        symbol: String,
+        name: String,
+        tickSize: Long,
+        referencePrice: Long,
+    ): Listing = Listing(symbol, name, tickSize, referencePrice, "/listings/$symbol.webp")
+}

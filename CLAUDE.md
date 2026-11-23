@@ -123,7 +123,7 @@ trading-server/
 ├─ platform/                  api-gateway(진입점, JWT 검증) · discovery-server(Eureka) · config-server(설정, `config-repo/`)
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
-├─ frontend/                  콘솔 (KMP JS + Compose HTML, 독립 Gradle 빌드, ADR-0008). 지금은 더미 거래소로만 동작한다
+├─ client/                    클라이언트 (KMP, 독립 Gradle 빌드, ADR-0008 · ADR-0009): contract · core · demo(더미 거래소) · web(콘솔, Compose HTML)
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · kafka/create-topics.sh
 ├─ deploy/                    docker-compose.yml · nginx/sub.gijun.net.conf · .env.example (실제 .env는 미추적)
 └─ docs/                      설계 정본
@@ -142,7 +142,7 @@ trading-server/
 | `engine-service` | 19516 | `trading_engine` | 매칭 엔진. 종목별 호가창, 체결 |
 | `stock-service` | 19518 | `trading_stock` | 종목 마스터, 체결에서 만든 현재가 · 호가 · 캔들 |
 | `bot-service` | 19520 | - | 시장 참여자 봇. gateway API로 주문한다 |
-| `console` | 19530 | - | 콘솔(`frontend/`). nginx 정적 서버, 컨테이너 안은 80 (ADR-0008) |
+| `console` | 19530 | - | 콘솔(`client/web`). nginx 정적 서버, 컨테이너 안은 80 (ADR-0008) |
 
 - **서비스는 넉넉히 나눈다.** 외부 트래픽이 거의 없고 홈서버 메모리에 여유가 있어, 경계를 연습하는 쪽을 택했다 (ADR-0002). 그래도 서비스를 더할 때는 소유할 데이터가 따로 있는지부터 본다.
 - 패키지 루트는 `com.gijun.trading.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `account`, `order`, `engine`, `stock`, `bot`).
