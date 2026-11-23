@@ -1,0 +1,14 @@
+{
+  "eventId": "hold-placed:0192f0c4-7a1e-7000-8000-0000000000a1",
+  "eventType": "account.hold.placed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "account-service",
+  "payload": {
+    "orderId": "0192f0c4-7a1e-7000-8000-0000000000a1",
+    "userId": "0192f0c4-7a1e-7000-8000-000000000001",
+    "side": "BUY",
+    "heldAmount": 123400,
+    "heldQuantity": null
+  }
+}
