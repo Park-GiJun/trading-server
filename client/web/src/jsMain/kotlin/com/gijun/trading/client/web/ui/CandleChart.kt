@@ -1,6 +1,7 @@
 package com.gijun.trading.client.web.ui
 
 import androidx.compose.runtime.Composable
+import com.gijun.trading.client.contract.TickSizes
 import com.gijun.trading.client.core.format.Format
 import com.gijun.trading.client.core.model.Candle
 import org.jetbrains.compose.web.ExperimentalComposeWebSvgApi
@@ -22,10 +23,7 @@ private const val BODY_RATIO = 0.62
 
 @OptIn(ExperimentalComposeWebSvgApi::class)
 @Composable
-fun CandleChart(
-    candles: List<Candle>,
-    tickSize: Long,
-) {
+fun CandleChart(candles: List<Candle>) {
     val visible = candles.takeLast(VISIBLE_CANDLES)
     if (visible.isEmpty()) {
         StateBlock("chart-line", "아직 체결이 없습니다", "첫 체결이 나오면 1분 캔들이 그려집니다.")
@@ -33,7 +31,7 @@ fun CandleChart(
     }
     val highest = visible.maxOf { it.high }
     val lowest = visible.minOf { it.low }
-    val padding = maxOf(tickSize, (highest - lowest) / 10)
+    val padding = maxOf(TickSizes.of(lowest.coerceAtLeast(1)), (highest - lowest) / 10)
     val top = highest + padding
     val bottom = (lowest - padding).coerceAtLeast(0)
     val range = (top - bottom).coerceAtLeast(1).toDouble()

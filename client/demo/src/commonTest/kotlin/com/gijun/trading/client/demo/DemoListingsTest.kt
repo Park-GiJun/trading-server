@@ -1,5 +1,6 @@
 package com.gijun.trading.client.demo
 
+import com.gijun.trading.client.contract.TickSizes
 import com.gijun.trading.client.demo.DemoListings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,12 +17,11 @@ class DemoListingsTest {
     }
 
     @Test
-    fun 코드는_대문자_영숫자이고_기준가는_호가_단위의_배수다() {
+    fun 코드는_대문자_영숫자이고_기준가는_그_가격대_호가_단위의_배수다() {
         DemoListings.ALL.forEach { listing ->
             assertTrue(symbol.matches(listing.symbol), listing.symbol)
             assertTrue(listing.name.isNotBlank(), listing.symbol)
-            assertTrue(listing.tickSize in setOf(10L, 50L, 100L), listing.symbol)
-            assertTrue(listing.referencePrice > 0 && listing.referencePrice % listing.tickSize == 0L, listing.symbol)
+            assertTrue(TickSizes.isOnTick(listing.referencePrice), listing.symbol)
             assertEquals("/listings/${listing.symbol}.webp", listing.imagePath)
         }
     }

@@ -3,6 +3,7 @@ package com.gijun.trading.client.demo
 import com.gijun.trading.client.contract.HoldRejectReason
 import com.gijun.trading.client.contract.OrderStatus
 import com.gijun.trading.client.contract.Side
+import com.gijun.trading.client.contract.TickSizes
 import com.gijun.trading.client.core.api.ApiException
 import com.gijun.trading.client.core.model.PlaceOrderRequest
 import com.gijun.trading.client.core.model.isActive
@@ -60,7 +61,7 @@ class DemoExchangeTest {
 
         exchange.stocks().forEach { stock ->
             assertTrue(stock.quote.lastPrice > 0)
-            assertEquals(0, stock.quote.lastPrice % stock.listing.tickSize)
+            assertTrue(TickSizes.isOnTick(stock.quote.lastPrice), "${stock.listing.symbol} ${stock.quote.lastPrice}")
             assertTrue(stock.quote.dayLow <= stock.quote.lastPrice && stock.quote.lastPrice <= stock.quote.dayHigh)
         }
     }
@@ -178,10 +179,8 @@ class DemoExchangeTest {
             now += 1_000L
             exchange.tick(now)
             val stock = exchange.stock(symbol)
-            val tick = stock.listing.tickSize
             val side = if (round % 2 == 0) Side.BUY else Side.SELL
-            val offset = (round % 5 - 2) * tick
-            val price = (stock.quote.lastPrice + offset).coerceAtLeast(tick)
+            val price = TickSizes.step(stock.quote.lastPrice, round % 5 - 2)
             exchange.placeOrder(PlaceOrderRequest(symbol, side, price, 1L + round % 7), now)
             if (round % 6 == 5) {
                 exchange.orders().firstOrNull { it.status.isActive }?.let { exchange.cancelOrder(it.orderId, now) }
