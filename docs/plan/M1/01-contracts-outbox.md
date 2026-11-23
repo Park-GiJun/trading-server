@@ -16,8 +16,8 @@
 - [x] 1. 공유 값 타입 `contracts/vo/`: `Symbol` · `Side` · `OrderType` (F001 §3). `SymbolTest` · `SideTest` · `OrderTypeTest` (사용자, 테스트는 Claude)
 - [x] 2. 페이로드 `contracts/message/`: `UserRegisteredV1` · `ListingListedV1` (스냅샷 테스트 포함)
 - [x] 3. 값 타입 `vo/OrderId` · `TradeId` · `Price` · `TickSize` · `Quantity` · `Amount` · `EngineSequence` · `HoldRejectReason`(`Money`는 `Amount`로 바꾼다)과 `EventIds`(접두사를 한 곳에 두고 `UserRegisteredV1` · `ListingListedV1` · stock 어댑터의 `eventIdOf`를 옮긴다, F001 §3 · §7). 페이로드: `OrderPlacedV1` · `HoldPlacedV1` · `HoldRejectedV1` · `OrderSubmittedV1` · `CancelRequestedV1`
-- [ ] 4. 페이로드: `TradeExecutedV1` · `OrderCancelledV1` · `BookChangedV1`(+ 호가 한 줄 타입)
-- [ ] 5. `ContractSnapshotTest`와 `src/test/resources/snapshots/<topic>.json` 10개: 직렬화 = 스냅샷, 스냅샷 → 원래 값, 모르는 필드 무시, 필수 필드 누락 · `null` 실패, `eventId`가 F001 §7 규칙과 같고 64자 이하
+- [x] 4. 페이로드: `TradeExecutedV1` · `OrderCancelledV1` · `BookChangedV1`(+ 호가 한 줄 `vo/BookLevel`, F001 §3 · §7)
+- [x] 5. `ContractSnapshotTest`와 `src/test/resources/snapshots/<topic>.json` 10개: 직렬화 = 스냅샷, 스냅샷 → 원래 값, 모르는 필드 무시, 필수 필드 누락 · `null` 실패, `eventId`가 F001 §7 규칙과 같고 64자 이하
 - [x] 6. outbox relay 설계를 ADR로 적는다: [ADR-0007](../../adr/0007-outbox-relay.md) (Claude)
 - [x] 7. `libs/shared`: `OutboxTable` + `OutboxAppender`(같은 트랜잭션 안에서 호출, 빈으로 등록), `OutboxTableTest`(embedded-postgres). 포트는 서비스마다 `<Agg>CommandMessagePort`로 두고 그 어댑터가 `OutboxAppender`를 쓴다 (첫 예: stock `ListingCommandMessagePort`)
 - [ ] 8. `libs/shared`: outbox relay (`id` 순으로 읽기 → `KafkaTemplate.send()` ack 대기 → `sent_at` 기록). 실패 때 건너뛰지 않는 것을 테스트로 고정. `config-repo/application.yml`에 `trading.outbox.poll-interval` · `batch-size`
@@ -38,7 +38,7 @@
 | `CANCEL_REQUESTED_V1` | `CancelRequestedV1` | `symbol` | `cancel-requested:<orderId>` | `orderId`, `symbol`, `requestedAt` |
 | `TRADE_EXECUTED_V1` | `TradeExecutedV1` | `symbol` | `trade-executed:<tradeId>` | `tradeId`, `symbol`, `sequence`, `price`, `quantity`, `buyOrderId`, `sellOrderId`, `buyerUserId`, `sellerUserId`, `makerSide`, `executedAt` |
 | `ORDER_CANCELLED_V1` | `OrderCancelledV1` | `symbol` | `order-cancelled:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `cancelledQuantity`, `filledQuantity`, `sequence` |
-| `BOOK_CHANGED_V1` | `BookChangedV1` | `symbol` | `book-changed:<symbol>-<sequence>` | `symbol`, `sequence`, 매수 · 매도 상위 10호가(`price`, `quantity`) |
+| `BOOK_CHANGED_V1` | `BookChangedV1` | `symbol` | `book-changed:<symbol>-<sequence>` | `symbol`, `sequence`, `bids`(높은 가격부터) · `asks`(낮은 가격부터) 상위 10줄, 한 줄은 `BookLevel(price, quantity)` |
 
 ## 확인 기준
 

@@ -1,0 +1,16 @@
+{
+  "eventId": "order-cancelled:0192f0c4-7a1e-7000-8000-0000000000a1",
+  "eventType": "engine.order.cancelled",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "engine-service",
+  "payload": {
+    "orderId": "0192f0c4-7a1e-7000-8000-0000000000a1",
+    "userId": "0192f0c4-7a1e-7000-8000-000000000001",
+    "symbol": "TRDA",
+    "side": "BUY",
+    "cancelledQuantity": 7,
+    "filledQuantity": 3,
+    "sequence": 43
+  }
+}

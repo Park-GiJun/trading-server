@@ -1,0 +1,20 @@
+{
+  "eventId": "trade-executed:TRDA-42",
+  "eventType": "engine.trade.executed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "engine-service",
+  "payload": {
+    "tradeId": "TRDA-42",
+    "symbol": "TRDA",
+    "sequence": 42,
+    "price": 12340,
+    "quantity": 10,
+    "buyOrderId": "0192f0c4-7a1e-7000-8000-0000000000a1",
+    "sellOrderId": "0192f0c4-7a1e-7000-8000-0000000000a2",
+    "buyerUserId": "0192f0c4-7a1e-7000-8000-000000000001",
+    "sellerUserId": "0192f0c4-7a1e-7000-8000-000000000002",
+    "makerSide": "SELL",
+    "executedAt": "2026-11-22T03:00:00.120Z"
+  }
+}
