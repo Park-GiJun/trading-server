@@ -27,6 +27,11 @@ spring:
     listener:
       observation-enabled: true
 
+trading:
+  outbox:
+    poll-interval: 200ms
+    batch-size: 100
+
 management:
   endpoints:
     web:
