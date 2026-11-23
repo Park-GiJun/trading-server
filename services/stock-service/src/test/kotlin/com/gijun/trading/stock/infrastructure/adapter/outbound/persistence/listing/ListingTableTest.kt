@@ -38,11 +38,11 @@ class ListingTableTest :
             }
         }
 
-        test("시드 종목 10개는 REGISTERED 이고 symbol 순으로 나온다") {
+        test("시드 종목 50개는 REGISTERED 이고 symbol 순으로 나온다") {
             TestDatabase.migrated("stock").use { db ->
                 val seeds = db.transactions.read { query.findAllByStatus(ListingStatus.REGISTERED) }
 
-                seeds.size shouldBe 10
+                seeds.size shouldBe 50
                 seeds.map { it.symbol.value } shouldBeSortedBy { it }
                 seeds.forEach { it.imagePath shouldBe "/listings/${it.symbol.value}.webp" }
                 db.transactions.read { query.findAllByStatus(ListingStatus.LISTED) } shouldBe emptyList()
