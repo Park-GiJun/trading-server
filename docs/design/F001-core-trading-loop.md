@@ -22,12 +22,28 @@
 | 가격 | 체결로만 만들어진다. 상장 때의 **기준가**는 첫 체결 전 봇이 참고하는 값일 뿐 시장가가 아니다 |
 | 주문 종류 | M1은 **지정가(`LIMIT`) 매수 · 매도와 취소**. 시장가(`MARKET`)는 M3 |
 | 주문 유효기간 | 취소할 때까지 유효(GTC). 장 시작 · 마감이 없다 (24시간 연속 매매) |
-| 호가 단위 | 종목마다 하나(`tickSize`, 원). 가격은 `tickSize`의 배수여야 한다 |
+| 호가 단위 | 가격이 속한 가격대가 정한다(KRX 호가가격단위, 모든 종목 공통). 가격은 그 가격대 호가 단위의 배수여야 한다. 표는 아래 "호가 단위 표", 결정은 [ADR-0010](../adr/0010-tick-size-by-price-band.md) |
 | 가격 제한(상 · 하한가) | M1에는 없다. M3에서 기준가 ± 비율로 넣는다 (§12) |
 | 체결가 | 호가창에 먼저 있던 주문(maker)의 가격 |
 | 우선순위 | 가격 우선, 같은 가격이면 엔진에 먼저 도착한 순서(엔진 시퀀스) |
 | 수수료 · 세금 | 없다 |
 | 자기 체결 | M1은 허용한다. 같은 계좌끼리 체결돼도 정산 규칙은 같다 (§12) |
+
+**호가 단위 표**
+
+| 가격 | 호가 단위 |
+|---|---|
+| 2,000원 미만 | 1원 |
+| 2,000원 이상 5,000원 미만 | 5원 |
+| 5,000원 이상 20,000원 미만 | 10원 |
+| 20,000원 이상 50,000원 미만 | 50원 |
+| 50,000원 이상 200,000원 미만 | 100원 |
+| 200,000원 이상 500,000원 미만 | 500원 |
+| 500,000원 이상 | 1,000원 |
+
+- 한 호가 올리기는 `price + 호가 단위(price)`, 내리기는 `price - 호가 단위(price - 1)`이다. 가격대 경계에서 내리면 아래 가격대의 호가 단위로 내려간다 (2,000 → 1,999).
+- 표의 정본은 `libs/contracts`의 `TickSize.of(price)`다. 클라이언트는 같은 표를 `client/contract`의 `TickSizes`에 둔다.
+- 호가 검증은 주문을 받을 때 한 번 한다. 이미 걸린 주문은 가격대가 바뀌어도 유효하다.
 
 **값 표현**
 
@@ -47,7 +63,7 @@
 | 대표 이미지 | `imagePath` | 종목을 나타내는 그림의 경로(`/listings/<symbol>.webp`). 그림 파일은 콘솔이 내보낸다. 없을 수 있다 |
 | 가격 | `Price` | 1주의 값(원). 늘 0보다 크다. 지정가 · 체결가 · 기준가가 이 타입이다 |
 | 기준가 | `referencePrice` | 상장 때 정한 가격. 첫 체결 전 봇의 참고값. M3부터 전일 종가로 갱신 |
-| 호가 단위 | `TickSize` · `tickSize` | 가격이 지켜야 하는 최소 간격(원) |
+| 호가 단위 | `TickSize` | 가격이 지켜야 하는 최소 간격(원). 가격대가 정하며 종목은 갖지 않는다 (§2) |
 | 회원 | `User` · `userId` | 로그인 주체. 사람과 봇을 구분하지 않는다 |
 | 계좌 | `Account` | 회원당 하나. 현금과 보유 종목을 갖는다. 식별은 `userId` |
 | 주문 가능 현금 | `availableCash` | 새 주문에 묶을 수 있는 현금 |
@@ -84,7 +100,7 @@
 | `OrderId` | 문자열 | 소문자 UUID |
 | `TradeId` | 문자열 | `<symbol>-<sequence>` |
 | `Price` | `Long` 원 | `> 0` |
-| `TickSize` | `Long` 원 | `> 0` |
+| `TickSize` | `Long` 원 | `> 0`. `TickSize.of(price)`로 얻는다 |
 | `Quantity` | `Long` 주 | `>= 0` |
 | `Amount` | `Long` 원 | `>= 0` |
 | `EngineSequence` | `Long` | `>= 1` |
@@ -131,7 +147,7 @@ flowchart LR
 | `api-gateway` | - | 라우팅, JWT 검증, `X-User-*` 주입 | - |
 | `user-service` | `trading_user` | 회원, 비밀번호 해시, 토큰 발급 | - |
 | `account-service` | `trading_account` | **현금 · 보유 수량 · 매입 원가 · 대금 묶기** | 상장 종목(시작 주식 지급용) |
-| `order-service` | `trading_order` | **주문과 주문 상태** | 상장 종목(호가 단위 검증용) |
+| `order-service` | `trading_order` | **주문과 주문 상태** | 상장 종목(상장 여부 검증용) |
 | `engine-service` | `trading_engine` | **호가창, 엔진 시퀀스, 체결 기록** | - |
 | `stock-service` | `trading_stock` | **종목 마스터**, 현재가 · 캔들 · 호가 스냅샷 | - |
 | `bot-service` | - | 봇 설정과 메모리 상태뿐. 돈 · 주문을 갖지 않는다 | - |
@@ -178,7 +194,7 @@ flowchart LR
 |---|---|---|
 | `orders` | `order_id`, `user_id`, `idempotency_key`, `symbol`, `side`, `type`, `price`, `quantity`, `filled_quantity`, `cancelled_quantity`, `status`, `reject_reason`, `created_at`, `updated_at` | (`user_id`, `idempotency_key`) UNIQUE. `filled + cancelled <= quantity` |
 | `order_event` | `order_id`, `seq`, `event_type`, `ref_id`, `occurred_at` | append-only 상태 전이 로그. (`order_id`, `event_type`, `ref_id`) UNIQUE |
-| `listing_copy` | `symbol`, `tick_size`, `status` | 주문 검증용 사본 |
+| `listing_copy` | `symbol`, `status` | 주문 검증용 사본 |
 
 - `order_id`는 서버가 만드는 소문자 UUID 문자열이다 (`user_id`와 같다). 계약에서는 `OrderId`다. `eventId`가 `processed_event.event_id`(64자)에 들어간다.
 
@@ -223,12 +239,12 @@ stateDiagram-v2
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `listing` | `symbol`, `name`, `tick_size`, `reference_price`, `status`, `listed_at`, `image_path` | PK `symbol`. `image_path`는 NULL 이거나 `/listings/<symbol>.webp` 모양(CHECK). 상태 `REGISTERED` → `LISTED` → `DELISTED`. 시드는 마이그레이션이 `REGISTERED`로 넣는다 |
+| `listing` | `symbol`, `name`, `reference_price`, `status`, `listed_at`, `image_path` | PK `symbol`. `reference_price`는 그 가격대 호가 단위의 배수(CHECK). `image_path`는 NULL 이거나 `/listings/<symbol>.webp` 모양(CHECK). 상태 `REGISTERED` → `LISTED` → `DELISTED`. 시드는 마이그레이션이 `REGISTERED`로 넣는다 |
 | `quote` | `symbol`, `last_price`, `last_trade_id`, `day_open`, `day_high`, `day_low`, `day_volume`, `trading_date` | 체결 이벤트로만 갱신. `last_trade_id`보다 오래된 체결은 무시 |
 | `candle_1m` | `symbol`, `bucket_start`, `open`, `high`, `low`, `close`, `volume` | PK (`symbol`, `bucket_start`) |
 | `book_snapshot` | `symbol`, `sequence`, `bids`, `asks` | 매수 · 매도 상위 10호가(JSON). 더 큰 `sequence`만 덮어쓴다 |
 
-- 시드 종목은 가상 종목 50개이고 호가 단위는 10 · 50 · 100원을 섞는다. 목록은 `infra/db/stock/V2__listing.sql`(10개)과 `V4__more_listings.sql`(40개)이 정본이다.
+- 시드 종목은 가상 종목 50개이고 기준가는 1,070원부터 312,000원까지 여러 가격대에 걸친다. 목록은 `infra/db/stock/V2__listing.sql`(10개)과 `V4__more_listings.sql`(40개)이 정본이다.
 - 대표 이미지는 경로만 `listing.image_path`에 둔다(`V3__listing_image.sql`). 그림 파일은 `stock-service`가 갖지 않고 콘솔의 정적 파일이다(ADR-0008). `GET /api/stocks` · `GET /api/stocks/{symbol}` 응답에 `imagePath`(없으면 `null`)로 싣는다. `stock.listing.listed.v1`에는 싣지 않는다 (받는 쪽인 account · order 가 쓰지 않는다).
 
 ## 6. 진입점 API (gateway 뒤)
@@ -275,7 +291,7 @@ stateDiagram-v2
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
 | `user.user.registered.v1` | 3 | user | account | `userId` | `user-registered:<userId>` | `userId`, `registeredAt` |
-| `stock.listing.listed.v1` | 3 | stock | account, order | `symbol` | `listing-listed:<symbol>` | `symbol`, `name`, `tickSize`, `referencePrice`, `listedAt` |
+| `stock.listing.listed.v1` | 3 | stock | account, order | `symbol` | `listing-listed:<symbol>` | `symbol`, `name`, `referencePrice`, `listedAt` |
 | `order.order.placed.v1` | 6 | order | account | `userId` | `order-placed:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `type`, `price`, `quantity` |
 | `account.hold.placed.v1` | 6 | account | order | `userId` | `hold-placed:<orderId>` | `orderId`, `userId`, `side`, `heldAmount`(매수만, 원), `heldQuantity`(매도만, 주). 해당하지 않는 쪽은 `null` |
 | `account.hold.rejected.v1` | 6 | account | order | `userId` | `hold-rejected:<orderId>` | `orderId`, `userId`, `reason`(`INSUFFICIENT_CASH` · `INSUFFICIENT_QUANTITY` · `ACCOUNT_NOT_OPENED`) |

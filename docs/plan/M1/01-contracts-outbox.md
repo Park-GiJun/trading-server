@@ -30,7 +30,7 @@
 | 토픽 상수 | 타입 | 키 | `eventId` | 필드 |
 |---|---|---|---|---|
 | `USER_REGISTERED_V1` | `UserRegisteredV1` | `userId` | `user-registered:<userId>` | `userId`, `registeredAt` |
-| `LISTING_LISTED_V1` | `ListingListedV1` | `symbol` | `listing-listed:<symbol>` | `symbol`, `name`, `tickSize`, `referencePrice`, `listedAt` |
+| `LISTING_LISTED_V1` | `ListingListedV1` | `symbol` | `listing-listed:<symbol>` | `symbol`, `name`, `referencePrice`, `listedAt` (`tickSize`는 ADR-0010으로 지웠다) |
 | `ORDER_PLACED_V1` | `OrderPlacedV1` | `userId` | `order-placed:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `type`, `price`, `quantity` |
 | `HOLD_PLACED_V1` | `HoldPlacedV1` | `userId` | `hold-placed:<orderId>` | `orderId`, `userId`, `side`, `heldAmount`(매수만), `heldQuantity`(매도만). 해당하지 않는 쪽은 `null` |
 | `HOLD_REJECTED_V1` | `HoldRejectedV1` | `userId` | `hold-rejected:<orderId>` | `orderId`, `userId`, `reason`(`INSUFFICIENT_CASH` · `INSUFFICIENT_QUANTITY` · `ACCOUNT_NOT_OPENED`) |
