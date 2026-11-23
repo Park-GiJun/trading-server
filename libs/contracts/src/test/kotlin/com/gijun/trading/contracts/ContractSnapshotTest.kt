@@ -2,7 +2,9 @@ package com.gijun.trading.contracts
 
 import com.gijun.trading.contracts.message.ListingListedV1
 import com.gijun.trading.contracts.message.UserRegisteredV1
+import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.contracts.vo.UserId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -103,8 +105,8 @@ class ContractSnapshotTest :
                     ListingListedV1(
                         symbol = Symbol("TRDA"),
                         name = "트레이드에이",
-                        tickSize = 10,
-                        referencePrice = 12_340,
+                        tickSize = TickSize(10),
+                        referencePrice = Price(12_340),
                         listedAt = at,
                     ),
             )
@@ -150,14 +152,23 @@ class ContractSnapshotTest :
             shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(offTick) }
         }
 
-        test("ListingListedV1 은 이름 · 호가 단위 · 기준가를 검증한다") {
+        test("ListingListedV1 은 이름과 기준가 · 호가 단위의 짝을 검증한다") {
             val valid = listed.payload
 
             shouldThrow<IllegalArgumentException> { valid.copy(name = " ") }
-            shouldThrow<IllegalArgumentException> { valid.copy(tickSize = 0) }
-            shouldThrow<IllegalArgumentException> { valid.copy(tickSize = -10) }
-            shouldThrow<IllegalArgumentException> { valid.copy(referencePrice = 0) }
-            shouldThrow<IllegalArgumentException> { valid.copy(tickSize = 50) }
-            valid.copy(tickSize = 100, referencePrice = 100).referencePrice shouldBe 100
+            shouldThrow<IllegalArgumentException> { valid.copy(tickSize = TickSize(50)) }
+            valid.copy(tickSize = TickSize(100), referencePrice = Price(100)).referencePrice shouldBe Price(100)
+        }
+
+        test("stock.listing.listed.v1 은 tickSize 가 0 이면 읽지 못한다") {
+            val zeroTick = edited(TradingTopics.LISTING_LISTED_V1, "\"tickSize\": 10", "\"tickSize\": 0")
+
+            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(zeroTick) }
+        }
+
+        test("stock.listing.listed.v1 은 referencePrice 가 음수면 읽지 못한다") {
+            val negative = edited(TradingTopics.LISTING_LISTED_V1, "\"referencePrice\": 12340", "\"referencePrice\": -12340")
+
+            shouldThrowAny { ContractJson.readEnvelope<ListingListedV1>(negative) }
         }
     })
