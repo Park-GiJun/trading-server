@@ -31,8 +31,8 @@
 
 **값 표현**
 
-- 가격 · 금액은 `Long` 원(KRW). 수량은 `Long` 주. 부동소수점은 쓰지 않는다.
-- 주문 금액(`price × quantity`)은 `Math.multiplyExact`로 계산한다. 넘치거나 상한(`10^13`원)을 넘으면 400.
+- 가격 · 호가 단위 · 금액 · 수량은 `Long` 하나를 감싼 값 타입(`Price` · `TickSize` · `Amount` · `Quantity`, §3)으로 다룬다. 단위는 원(KRW)과 주다. 부동소수점은 쓰지 않는다. JSON · DB에서는 정수다.
+- 주문 금액(`price × quantity`)은 `Price × Quantity → Amount`로 계산하고 안에서 `Math.multiplyExact`를 쓴다. 넘치거나 상한(`10^13`원)을 넘으면 400. 상한은 주문 검증의 규칙이다.
 - **평균 단가는 저장하지 않는다.** 보유 종목은 `quantity`와 **매입 원가 합계 `costBasis`(원)** 를 갖고, 평균 단가는 조회 때 `costBasis / quantity`(내림)로 계산한다. 정수 나눗셈의 나머지는 `costBasis`에 남는다.
 - 매도로 수량이 줄면 원가는 비례로 뺀다: `removed = costBasis × sold / quantity`(내림). 다 팔면 `costBasis`는 정확히 0이 된다. 실현 손익은 `proceeds - removed`.
 - 시각은 UTC `Instant`. 일 단위 집계(캔들 · 기준가)의 날짜 경계는 `Asia/Seoul`이고, `Clock`과 `ZoneId`를 주입받는다.
@@ -45,8 +45,9 @@
 |---|---|---|
 | 종목 | `Listing` · `symbol` | 상장된 가상 종목. `symbol`은 대문자 영숫자 2~8자 (`TRDA`) |
 | 대표 이미지 | `imagePath` | 종목을 나타내는 그림의 경로(`/listings/<symbol>.webp`). 그림 파일은 콘솔이 내보낸다. 없을 수 있다 |
+| 가격 | `Price` | 1주의 값(원). 늘 0보다 크다. 지정가 · 체결가 · 기준가가 이 타입이다 |
 | 기준가 | `referencePrice` | 상장 때 정한 가격. 첫 체결 전 봇의 참고값. M3부터 전일 종가로 갱신 |
-| 호가 단위 | `tickSize` | 가격이 지켜야 하는 최소 간격(원) |
+| 호가 단위 | `TickSize` · `tickSize` | 가격이 지켜야 하는 최소 간격(원) |
 | 회원 | `User` · `userId` | 로그인 주체. 사람과 봇을 구분하지 않는다 |
 | 계좌 | `Account` | 회원당 하나. 현금과 보유 종목을 갖는다. 식별은 `userId` |
 | 주문 가능 현금 | `availableCash` | 새 주문에 묶을 수 있는 현금 |
@@ -55,23 +56,41 @@
 | 매입 원가 | `costBasis` | 보유 수량 전체를 사는 데 든 돈의 합(원) |
 | 평균 단가 | `averagePrice` | `costBasis / 총 수량`(내림). 저장하지 않는 파생값 |
 | 시드 지급 | `Grant` | 계좌 개설 때 주는 현금과 시작 주식. 총량이 바뀌는 유일한 경로 |
-| 주문 | `Order` · `orderId` | 사용자의 매수 · 매도 요청 하나. `order-service`가 상태를 갖는다 |
+| 주문 | `Order` · `OrderId` | 사용자의 매수 · 매도 요청 하나. `order-service`가 상태를 갖는다. `OrderId`는 서버가 만드는 소문자 UUID |
 | 매수 · 매도 | `Side` (`BUY` · `SELL`) | |
 | 주문 유형 | `OrderType` (`LIMIT` · `MARKET`) | M1은 `LIMIT`만 |
+| 수량 | `Quantity` | 주식 수(주). 0 이상이다. 주문 수량은 0보다 커야 한다 |
+| 금액 | `Amount` | 돈의 양(원). 0 이상이다. 현금 잔고 · 묶인 대금 · 매입 원가가 이 타입이다 |
 | 주문 수량 | `quantity` | 처음 낸 수량 |
 | 체결 수량 · 미체결 수량 | `filledQuantity` · `remainingQuantity` | `quantity = filled + remaining + cancelled` |
 | 대금 묶기 | `OrderHold` | 주문 하나에 묶인 현금(매수) 또는 주식(매도). `account-service`가 갖는다 |
+| 묶기 거절 사유 | `HoldRejectReason` (`INSUFFICIENT_CASH` · `INSUFFICIENT_QUANTITY` · `ACCOUNT_NOT_OPENED`) | 대금 묶기가 거절된 까닭. 주문의 `reject_reason`에 이름 그대로 남는다 |
 | 호가창 | `OrderBook` | 종목 하나의 미체결 지정가 주문 모음. `engine-service` 메모리 + DB |
 | 호가 주문 | `BookOrder` | 호가창에 올라간 주문의 엔진 쪽 사본 |
-| 엔진 시퀀스 | `sequence` | 종목마다 엔진이 매기는 단조 증가 번호. 시간 우선순위와 체결 ID의 근거 |
-| 체결 | `Trade` · `tradeId` | 매수 주문 하나와 매도 주문 하나가 한 가격 · 한 수량으로 맞은 것. `tradeId = <symbol>-<sequence>` |
+| 엔진 시퀀스 | `EngineSequence` · `sequence` | 종목마다 엔진이 매기는 단조 증가 번호. 시간 우선순위와 체결 ID의 근거 |
+| 체결 | `Trade` · `TradeId` | 매수 주문 하나와 매도 주문 하나가 한 가격 · 한 수량으로 맞은 것. `TradeId = <symbol>-<sequence>` |
 | 체결가 | `tradePrice` | maker 주문의 가격 |
 | 현재가 | `lastPrice` | 그 종목의 마지막 체결가 |
 | 캔들 | `Candle` | 1분 단위 시가 · 고가 · 저가 · 종가 · 거래량 |
 | 봇 | `Bot` | `bot-service`가 돌리는 시장 참여자. 일반 회원으로 가입해 gateway API로 주문한다 |
 | 전략 | `BotStrategy` | 봇이 다음 주문을 정하는 순수 함수 |
 
-여러 서비스가 같은 뜻으로 쓰는 값은 `libs/contracts`의 `vo`에 타입으로 둔다: `UserId`, `Symbol`(대문자 영숫자 2~8자를 생성 때 검증), `Side`, `OrderType`. 이벤트 페이로드와 각 서비스의 도메인이 이 타입을 쓴다. `orderId` · `tradeId`는 문자열로 싣는다.
+여러 서비스가 같은 뜻으로 쓰는 값은 `libs/contracts`의 `vo`에 타입으로 둔다. 원시 타입(`String` · `Long`)을 그대로 싣지 않는다.
+
+| 값 타입 | 감싼 값 | 생성 때 검증 |
+|---|---|---|
+| `UserId` | 문자열 | 비어 있지 않다 |
+| `Symbol` | 문자열 | 대문자 영숫자 2~8자 |
+| `OrderId` | 문자열 | 소문자 UUID |
+| `TradeId` | 문자열 | `<symbol>-<sequence>` |
+| `Price` | `Long` 원 | `> 0` |
+| `TickSize` | `Long` 원 | `> 0` |
+| `Quantity` | `Long` 주 | `>= 0` |
+| `Amount` | `Long` 원 | `>= 0` |
+| `EngineSequence` | `Long` | `>= 1` |
+| `Side` · `OrderType` · `HoldRejectReason` | enum | 이름 그대로 |
+
+이벤트 페이로드와 각 서비스의 도메인이 이 타입을 쓴다. JSON과 DB 컬럼에서는 감싼 값 그대로(문자열 · 정수)다. 값 타입끼리의 계산(`Price × Quantity → Amount`, 수량 · 금액의 덧셈 · 뺄셈 · 비교)은 값 타입이 갖고, 결과가 범위를 벗어나면 만들어지지 않는다. 한 서비스 안에서만 쓰는 값도 그 서비스의 `domain/<agg>/vo`에 값 타입으로 둔다.
 
 ## 4. 서비스 경계
 
@@ -161,7 +180,7 @@ flowchart LR
 | `order_event` | `order_id`, `seq`, `event_type`, `ref_id`, `occurred_at` | append-only 상태 전이 로그. (`order_id`, `event_type`, `ref_id`) UNIQUE |
 | `listing_copy` | `symbol`, `tick_size`, `status` | 주문 검증용 사본 |
 
-- `order_id`는 서버가 만드는 UUID 문자열이다 (`user_id`와 같다). `eventId`가 `processed_event.event_id`(64자)에 들어간다.
+- `order_id`는 서버가 만드는 소문자 UUID 문자열이다 (`user_id`와 같다). 계약에서는 `OrderId`다. `eventId`가 `processed_event.event_id`(64자)에 들어간다.
 
 **주문 상태**
 
@@ -251,6 +270,8 @@ stateDiagram-v2
 
 토픽 이름은 `<context>.<subject>.<event>.v<N>`, 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다.** relay는 `id` 순으로 보내고 실패하면 건너뛰지 않고 멈춘다 ([ADR-0007](../adr/0007-outbox-relay.md)). 상수는 `TradingTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`.
 
+`eventId`는 `libs/contracts`의 `EventIds`가 아래 표의 규칙으로 만든다. 접두사는 `EventIds` 한 곳에만 있고, 페이로드와 서비스는 접두사를 따로 적지 않고 `EventIds`를 부른다. 모든 `eventId`는 `processed_event.event_id`(64자)에 들어가야 한다.
+
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
 | `user.user.registered.v1` | 3 | user | account | `userId` | `user-registered:<userId>` | `userId`, `registeredAt` |
@@ -273,7 +294,7 @@ stateDiagram-v2
 - 엔진에서 나오는 `engine.trade.executed`와 `engine.order.cancelled`도 토픽이 달라, 엔진이 체결(seq 10) → 취소(seq 11) 순으로 냈어도 소비자는 취소를 먼저 받을 수 있다. 소비자가 수량으로 흡수한다. `order-service`는 `filled + cancelled = quantity`일 때만 종료하고 (§5.3), `account-service`는 `remaining_quantity`가 0일 때만 `order_hold`를 끝낸다 (§5.2). `stock-service`는 `last_trade_id` · `sequence`로 흡수한다 (§5.5). 토픽을 하나로 합치지 않는 이유는 [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md).
 - **파티션 수는 늘리지 않는다.** 위 숫자로 `create-topics.sh`에 만든다.
 
-필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽.
+필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽. enum 값(`HoldRejectReason` 등)을 더하는 것은 옛 소비자가 읽지 못하므로 하위 호환이 아니다. 값을 더할 때는 소비자를 먼저 배포한다.
 
 **DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 `create-topics.sh`가 원본과 함께 만든다. spring-kafka의 `DeadLetterPublishingRecoverer`가 원본과 같은 파티션 번호로 보내기 때문이다. 서비스는 기동 때 `RequiredTopics`로 소비하는 토픽과 그 DLT의 파티션 수를 함께 검증한다. DLT에는 재시도해도 결과가 같은 레코드 오류(역직렬화 실패, 계약 위반)만 `DefaultErrorHandler`의 지수 백오프 뒤에 간다. DB · 브로커 같은 인프라 장애는 DLT로 보내지 않고, ack하지 않은 채 재시도한다 (§9-10).
 

@@ -93,7 +93,9 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 
 ## 도메인 값 규칙
 
-- **금액은 `Long`(KRW 원 단위) + `currency`**, **수량은 정수**로 다룬다. `Double`/`Float` 금지. 가격은 `Long` 원, 수량은 `Long` 주다. 주문 금액은 `Math.multiplyExact`로 계산한다. **평균 단가는 저장하지 않고** `costBasis / quantity`(내림)로 계산한다 (F001 §2).
+- **값은 VO로 다룬다.** 식별자 · 가격 · 수량 · 금액 · 시퀀스를 `String` · `Long` 그대로 넘기지 않는다. 여러 서비스가 쓰는 값은 `libs/contracts/vo`(F001 §3의 표), 한 서비스 안의 값은 `domain/<agg>/vo`에 `@JvmInline value class`로 두고 생성 때 검증한다. 새 값이 생기면 VO부터 만든다.
+- 가격 `Price` · 호가 단위 `TickSize` · 금액 `Amount`는 `Long` 원(KRW), 수량 `Quantity`는 `Long` 주다. `Double`/`Float` 금지. 주문 금액은 `Price × Quantity`(안에서 `Math.multiplyExact`)로 계산한다. **평균 단가는 저장하지 않고** `costBasis / quantity`(내림)로 계산한다 (F001 §2).
+- VO는 JSON · DB에서 감싼 값 그대로다. 표의 `toModel` / `assign`과 웹 DTO의 `from()` / `toCommand()`가 감싸고 푼다.
 - **시각은 UTC `Instant`, 날짜는 `LocalDate`.**
 - 도메인이 "현재 시각"이 필요하면 `Clock`을 주입받는다. `Instant.now()`를 도메인에서 직접 부르지 않는다.
 - 외부에서 받은 데이터는 **내 스키마로 정규화해 저장**한다. 외부 포맷을 그대로 직렬화해 뿌리지 않는다.
@@ -105,7 +107,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 |---|---|---|
 | `libs/kernel` | **순수 Kotlin**: sealed `DomainException` 카테고리와 `ErrorCode`. domain 패키지가 의존해도 되는 유일한 공유 모듈(contracts 제외) | 어떤 라이브러리 의존도 (Spring · Exposed · Kafka · Jackson 금지) |
 | `libs/shared` | 기술 공통: `TransactionPort`, Exposed 헬퍼, `ConstraintViolations`, `GlobalExceptionHandler`, 공통 Kafka 기반, testFixtures `TestDatabase` | 도메인 지식 일체. domain 패키지는 shared에 의존하지 않는다 |
-| `libs/contracts` | 서비스 간 **약속**: `TradingTopics`, envelope, 페이로드, 여러 서비스가 같은 뜻으로 쓰는 값(`UserId`, `Money` …), JSON 매퍼 설정 | Spring · R2DBC · Kafka 의존성, 한 서비스 안에서만 쓰는 값 |
+| `libs/contracts` | 서비스 간 **약속**: `TradingTopics`, envelope, 페이로드, 여러 서비스가 같은 뜻으로 쓰는 값(`UserId`, `OrderId`, `Price`, `Quantity`, `Amount` …), JSON 매퍼 설정 | Spring · R2DBC · Kafka 의존성, 한 서비스 안에서만 쓰는 값 |
 
 무언가를 넣고 싶어지면 **"두 서비스 사이의 약속인가, 한 서비스의 사정인가"** 를 먼저 따진다.
 

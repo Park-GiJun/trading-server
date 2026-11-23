@@ -3,7 +3,9 @@ package com.gijun.trading.stock.application.handler
 import com.gijun.trading.contracts.ContractJson
 import com.gijun.trading.contracts.TradingTopics
 import com.gijun.trading.contracts.message.ListingListedV1
+import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxAppender
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxTable
 import com.gijun.trading.shared.testing.TestDatabase
@@ -62,7 +64,7 @@ class ListingCommandHandlerTest :
             TestDatabase.migrated("stock").use { db ->
                 val result = handler(db).listRegisteredListings()
 
-                result.listedSymbols.size shouldBe 10
+                result.listedSymbols.size shouldBe 50
                 result.listedSymbols.map { it.value } shouldBeSortedBy { it }
                 db.transactions.read { listingQuery.findAllByStatus(ListingStatus.REGISTERED) } shouldBe emptyList()
                 val listed = db.transactions.read { listingQuery.findAllByStatus(ListingStatus.LISTED) }
@@ -70,7 +72,7 @@ class ListingCommandHandlerTest :
                 listed.all { it.listedAt == now } shouldBe true
 
                 val rows = outboxRows(db)
-                rows.size shouldBe 10
+                rows.size shouldBe 50
                 rows.all { it[OutboxTable.topic] == TradingTopics.LISTING_LISTED_V1 } shouldBe true
                 rows.all { it[OutboxTable.sentAt] == null } shouldBe true
                 rows.map { it[OutboxTable.msgKey] } shouldContainExactly result.listedSymbols.map { it.value }
@@ -93,8 +95,8 @@ class ListingCommandHandlerTest :
                     ListingListedV1(
                         symbol = Symbol("MOON"),
                         name = "달토끼전자",
-                        tickSize = 100,
-                        referencePrice = 72_300,
+                        tickSize = TickSize(100),
+                        referencePrice = Price(72_300),
                         listedAt = now,
                     )
             }
@@ -106,23 +108,24 @@ class ListingCommandHandlerTest :
 
                 handler(db).listRegisteredListings().listedSymbols shouldBe emptyList()
 
-                outboxRows(db).size shouldBe 10
+                outboxRows(db).size shouldBe 50
             }
         }
 
         test("이벤트를 적지 못한 종목은 상장도 되돌려지고, 그 앞의 종목은 상장된 채로 남는다") {
             TestDatabase.migrated("stock").use { db ->
                 val failing = FailingListingCommandMessage(failOn = Symbol("CTTN"), delegate = messages)
+                val beforeFailure = listOf("ACRN", "BEAR", "BEES", "BOLT", "CAML", "CLAM", "CMLA", "CORL", "CRAB", "CRNE")
 
                 shouldThrow<IllegalStateException> { handler(db, failing).listRegisteredListings() }
 
                 db.transactions.read { listingQuery.findAllByStatus(ListingStatus.LISTED) }.map { it.symbol.value } shouldContainExactly
-                    listOf("BOLT")
+                    beforeFailure
                 db.transactions.read { listingQuery.findBySymbol(Symbol("CTTN")) }?.status shouldBe ListingStatus.REGISTERED
-                outboxRows(db).map { it[OutboxTable.msgKey] } shouldContainExactly listOf("BOLT")
+                outboxRows(db).map { it[OutboxTable.msgKey] } shouldContainExactly beforeFailure
 
-                handler(db).listRegisteredListings().listedSymbols.size shouldBe 9
-                outboxRows(db).size shouldBe 10
+                handler(db).listRegisteredListings().listedSymbols.size shouldBe 40
+                outboxRows(db).size shouldBe 50
             }
         }
     })

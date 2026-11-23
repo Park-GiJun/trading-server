@@ -1,6 +1,8 @@
 package com.gijun.trading.stock.domain.listing.model
 
+import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TickSize
 import com.gijun.trading.stock.domain.listing.enums.ListingStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -15,8 +17,8 @@ class ListingModelTest :
             ListingModel(
                 symbol = Symbol("TRDA"),
                 name = "트레이드에이",
-                tickSize = 10,
-                referencePrice = 12_340,
+                tickSize = TickSize(10),
+                referencePrice = Price(12_340),
                 status = ListingStatus.REGISTERED,
                 listedAt = null,
             )
@@ -72,17 +74,13 @@ class ListingModelTest :
             shouldThrow<IllegalArgumentException> { registered.copy(status = ListingStatus.DELISTED) }
         }
 
-        test("이름 · 호가 단위 · 기준가를 검증한다") {
+        test("이름과 기준가 · 호가 단위의 짝을 검증한다") {
             shouldThrow<IllegalArgumentException> { registered.copy(name = " ") }
-            shouldThrow<IllegalArgumentException> { registered.copy(tickSize = 0) }
-            shouldThrow<IllegalArgumentException> { registered.copy(tickSize = -10) }
-            shouldThrow<IllegalArgumentException> { registered.copy(referencePrice = 0) }
-            shouldThrow<IllegalArgumentException> { registered.copy(referencePrice = -100) }
-            shouldThrow<IllegalArgumentException> { registered.copy(tickSize = 50) }
+            shouldThrow<IllegalArgumentException> { registered.copy(tickSize = TickSize(50)) }
         }
 
         test("기준가가 호가 단위 하나와 같아도 된다") {
-            registered.copy(tickSize = 100, referencePrice = 100).referencePrice shouldBe 100
+            registered.copy(tickSize = TickSize(100), referencePrice = Price(100)).referencePrice shouldBe Price(100)
         }
 
         test("LISTED 종목만 거래할 수 있다") {
@@ -92,10 +90,9 @@ class ListingModelTest :
         }
 
         test("가격은 호가 단위의 배수여야 한다") {
-            registered.isOnTick(12_340) shouldBe true
-            registered.isOnTick(10) shouldBe true
-            registered.isOnTick(12_345) shouldBe false
-            registered.isOnTick(0) shouldBe false
-            registered.isOnTick(-10) shouldBe false
+            registered.isOnTick(Price(12_340)) shouldBe true
+            registered.isOnTick(Price(10)) shouldBe true
+            registered.isOnTick(Price(12_345)) shouldBe false
+            registered.isOnTick(Price(5)) shouldBe false
         }
     })
