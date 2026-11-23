@@ -1,4 +1,4 @@
-package com.gijun.trading.apigateway.security
+package com.gijun.trading.apigateway.infrastructure.config
 
 import java.security.KeyFactory
 import java.security.interfaces.ECPublicKey

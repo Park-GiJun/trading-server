@@ -1,5 +1,9 @@
-package com.gijun.trading.shared.infrastructure.kafka
+package com.gijun.trading.shared.infrastructure.config
 
+import com.gijun.trading.shared.infrastructure.kafka.InfrastructureUnavailableException
+import com.gijun.trading.shared.infrastructure.kafka.KafkaTopicVerifier
+import com.gijun.trading.shared.infrastructure.kafka.NonRetryableRecordException
+import com.gijun.trading.shared.infrastructure.kafka.RequiredTopics
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
