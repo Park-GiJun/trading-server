@@ -82,9 +82,11 @@
 | 대금 묶기 | `OrderHold` | 주문 하나에 묶인 현금(매수) 또는 주식(매도). `account-service`가 갖는다 |
 | 묶기 거절 사유 | `HoldRejectReason` (`INSUFFICIENT_CASH` · `INSUFFICIENT_QUANTITY` · `ACCOUNT_NOT_OPENED`) | 대금 묶기가 거절된 까닭. 주문의 `reject_reason`에 이름 그대로 남는다 |
 | 호가창 | `OrderBook` | 종목 하나의 미체결 지정가 주문 모음. `engine-service` 메모리 + DB |
+| 호가 한 줄 | `BookLevel` | 한 가격에 걸린 미체결 수량의 합(`price`, `quantity`). 매수 쪽은 `bids`, 매도 쪽은 `asks` |
 | 호가 주문 | `BookOrder` | 호가창에 올라간 주문의 엔진 쪽 사본 |
 | 엔진 시퀀스 | `EngineSequence` · `sequence` | 종목마다 엔진이 매기는 단조 증가 번호. 시간 우선순위와 체결 ID의 근거 |
 | 체결 | `Trade` · `TradeId` | 매수 주문 하나와 매도 주문 하나가 한 가격 · 한 수량으로 맞은 것. `TradeId = <symbol>-<sequence>` |
+| maker · taker | `makerSide` | 체결에서 호가창에 먼저 있던 주문이 maker, 들어와 맞은 주문이 taker다. `makerSide`는 maker의 `Side` |
 | 체결가 | `tradePrice` | maker 주문의 가격 |
 | 현재가 | `lastPrice` | 그 종목의 마지막 체결가 |
 | 캔들 | `Candle` | 1분 단위 시가 · 고가 · 저가 · 종가 · 거래량 |
@@ -104,6 +106,7 @@
 | `Quantity` | `Long` 주 | `>= 0` |
 | `Amount` | `Long` 원 | `>= 0` |
 | `EngineSequence` | `Long` | `>= 1` |
+| `BookLevel` | `Price` + `Quantity` | 수량 `> 0` |
 | `Side` · `OrderType` · `HoldRejectReason` | enum | 이름 그대로 |
 
 이벤트 페이로드와 각 서비스의 도메인이 이 타입을 쓴다. JSON과 DB 컬럼에서는 감싼 값 그대로(문자열 · 정수)다. 값 타입끼리의 계산(`Price × Quantity → Amount`, 수량 · 금액의 덧셈 · 뺄셈 · 비교)은 값 타입이 갖고, 결과가 범위를 벗어나면 만들어지지 않는다. 한 서비스 안에서만 쓰는 값도 그 서비스의 `domain/<agg>/vo`에 값 타입으로 둔다.
@@ -299,7 +302,7 @@ stateDiagram-v2
 | `order.cancel.requested.v1` | 6 | order | engine | `symbol` | `cancel-requested:<orderId>` | `orderId`, `symbol`, `requestedAt` |
 | `engine.trade.executed.v1` | 6 | engine | account, order, stock | `symbol` | `trade-executed:<tradeId>` | `tradeId`, `symbol`, `sequence`, `price`, `quantity`, `buyOrderId`, `sellOrderId`, `buyerUserId`, `sellerUserId`, `makerSide`, `executedAt` |
 | `engine.order.cancelled.v1` | 6 | engine | account, order | `symbol` | `order-cancelled:<orderId>` | `orderId`, `userId`, `symbol`, `side`, `cancelledQuantity`, `filledQuantity`(취소 시점까지 엔진에서 그 주문이 체결된 누적 수량), `sequence` |
-| `engine.book.changed.v1` | 6 | engine | stock | `symbol` | `book-changed:<symbol>-<sequence>` | `symbol`, `sequence`, 상위 10호가(`price`, `quantity`) |
+| `engine.book.changed.v1` | 6 | engine | stock | `symbol` | `book-changed:<symbol>-<sequence>` | `symbol`, `sequence`(이 변경을 만든 엔진 시퀀스), `bids`(매수 상위 10호가, 높은 가격부터), `asks`(매도 상위 10호가, 낮은 가격부터). 한 줄은 `BookLevel`(`price`, `quantity`)이고 쪽마다 가격이 겹치지 않는다. 비면 빈 배열 |
 
 **파티션 키의 이유**
 

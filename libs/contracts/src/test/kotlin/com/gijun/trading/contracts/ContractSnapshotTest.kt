@@ -1,13 +1,18 @@
 package com.gijun.trading.contracts
 
+import com.gijun.trading.contracts.message.BookChangedV1
 import com.gijun.trading.contracts.message.CancelRequestedV1
 import com.gijun.trading.contracts.message.HoldPlacedV1
 import com.gijun.trading.contracts.message.HoldRejectedV1
 import com.gijun.trading.contracts.message.ListingListedV1
+import com.gijun.trading.contracts.message.OrderCancelledV1
 import com.gijun.trading.contracts.message.OrderPlacedV1
 import com.gijun.trading.contracts.message.OrderSubmittedV1
+import com.gijun.trading.contracts.message.TradeExecutedV1
 import com.gijun.trading.contracts.message.UserRegisteredV1
 import com.gijun.trading.contracts.vo.Amount
+import com.gijun.trading.contracts.vo.BookLevel
+import com.gijun.trading.contracts.vo.EngineSequence
 import com.gijun.trading.contracts.vo.HoldRejectReason
 import com.gijun.trading.contracts.vo.OrderId
 import com.gijun.trading.contracts.vo.OrderType
@@ -15,6 +20,7 @@ import com.gijun.trading.contracts.vo.Price
 import com.gijun.trading.contracts.vo.Quantity
 import com.gijun.trading.contracts.vo.Side
 import com.gijun.trading.contracts.vo.Symbol
+import com.gijun.trading.contracts.vo.TradeId
 import com.gijun.trading.contracts.vo.UserId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -551,5 +557,279 @@ class ContractSnapshotTest :
             shouldThrow<IllegalArgumentException> { HoldPlacedV1(orderId, userId, Side.SELL, null, null) }
             shouldThrow<IllegalArgumentException> { HoldPlacedV1(orderId, userId, Side.SELL, null, Quantity.ZERO) }
             shouldThrow<IllegalArgumentException> { HoldPlacedV1(orderId, userId, Side.SELL, Amount(100), Quantity(1)) }
+        }
+
+        val sellOrderId = OrderId("0192f0c4-7a1e-7000-8000-0000000000a2")
+        val sellerUserId = UserId("0192f0c4-7a1e-7000-8000-000000000002")
+
+        val executed =
+            EventEnvelope.forTopic(
+                topic = TradingTopics.TRADE_EXECUTED_V1,
+                eventId = EventIds.tradeExecuted(TradeId("TRDA-42")),
+                occurredAt = at,
+                producer = "engine-service",
+                payload =
+                    TradeExecutedV1(
+                        tradeId = TradeId("TRDA-42"),
+                        symbol = Symbol("TRDA"),
+                        sequence = EngineSequence(42),
+                        price = Price(12_340),
+                        quantity = Quantity(10),
+                        buyOrderId = orderId,
+                        sellOrderId = sellOrderId,
+                        buyerUserId = userId,
+                        sellerUserId = sellerUserId,
+                        makerSide = Side.SELL,
+                        executedAt = at,
+                    ),
+            )
+
+        test("engine.trade.executed.v1 직렬화 결과가 스냅샷과 같다") {
+            val actual = ContractJson.mapper.readTree(ContractJson.write(executed))
+            val expected = ContractJson.mapper.readTree(snapshot(TradingTopics.TRADE_EXECUTED_V1))
+
+            actual shouldBe expected
+        }
+
+        test("engine.trade.executed.v1 스냅샷을 읽으면 원래 이벤트와 같다") {
+            ContractJson.readEnvelope<TradeExecutedV1>(snapshot(TradingTopics.TRADE_EXECUTED_V1)) shouldBe executed
+        }
+
+        test("engine.trade.executed.v1 은 모르는 필드가 추가돼도 읽는다") {
+            val withExtra = edited(TradingTopics.TRADE_EXECUTED_V1, "\"price\":", "\"newField\": \"x\", \"price\":")
+
+            ContractJson.readEnvelope<TradeExecutedV1>(withExtra).payload shouldBe executed.payload
+        }
+
+        test("engine.trade.executed.v1 은 makerSide 가 빠지면 읽지 못한다") {
+            val withoutMakerSide = edited(TradingTopics.TRADE_EXECUTED_V1, "\"makerSide\": \"SELL\",", "")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(withoutMakerSide) }
+        }
+
+        test("engine.trade.executed.v1 은 sequence 가 null 이면 읽지 못한다") {
+            val nullSequence = edited(TradingTopics.TRADE_EXECUTED_V1, "\"sequence\": 42", "\"sequence\": null")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(nullSequence) }
+        }
+
+        test("engine.trade.executed.v1 은 tradeId 가 symbol · sequence 와 맞지 않으면 읽지 못한다") {
+            val mismatched = edited(TradingTopics.TRADE_EXECUTED_V1, "\"tradeId\": \"TRDA-42\"", "\"tradeId\": \"TRDA-41\"")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(mismatched) }
+        }
+
+        test("engine.trade.executed.v1 은 체결가가 그 가격대 호가에 맞지 않으면 읽지 못한다") {
+            val offTick = edited(TradingTopics.TRADE_EXECUTED_V1, "\"price\": 12340", "\"price\": 12345")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(offTick) }
+        }
+
+        test("engine.trade.executed.v1 은 quantity 가 0 이면 읽지 못한다") {
+            val zeroQuantity = edited(TradingTopics.TRADE_EXECUTED_V1, "\"quantity\": 10", "\"quantity\": 0")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(zeroQuantity) }
+        }
+
+        test("engine.trade.executed.v1 은 sellOrderId 가 UUID 가 아니면 읽지 못한다") {
+            val badOrderId =
+                edited(TradingTopics.TRADE_EXECUTED_V1, "\"sellOrderId\": \"${sellOrderId.value}\"", "\"sellOrderId\": \"o-2\"")
+
+            shouldThrowAny { ContractJson.readEnvelope<TradeExecutedV1>(badOrderId) }
+        }
+
+        test("TradeExecutedV1 은 tradeId · 매수 매도 주문 · 수량을 검증하고 자기 체결은 받는다") {
+            val valid = executed.payload
+
+            shouldThrow<IllegalArgumentException> { valid.copy(sequence = EngineSequence(43)) }
+            shouldThrow<IllegalArgumentException> { valid.copy(symbol = Symbol("MOON")) }
+            shouldThrow<IllegalArgumentException> { valid.copy(sellOrderId = orderId) }
+            shouldThrow<IllegalArgumentException> { valid.copy(quantity = Quantity.ZERO) }
+            valid.copy(sellerUserId = userId).sellerUserId shouldBe userId
+        }
+
+        val cancelled =
+            EventEnvelope.forTopic(
+                topic = TradingTopics.ORDER_CANCELLED_V1,
+                eventId = EventIds.orderCancelled(orderId),
+                occurredAt = at,
+                producer = "engine-service",
+                payload =
+                    OrderCancelledV1(
+                        orderId = orderId,
+                        userId = userId,
+                        symbol = Symbol("TRDA"),
+                        side = Side.BUY,
+                        cancelledQuantity = Quantity(7),
+                        filledQuantity = Quantity(3),
+                        sequence = EngineSequence(43),
+                    ),
+            )
+
+        test("engine.order.cancelled.v1 직렬화 결과가 스냅샷과 같다") {
+            val actual = ContractJson.mapper.readTree(ContractJson.write(cancelled))
+            val expected = ContractJson.mapper.readTree(snapshot(TradingTopics.ORDER_CANCELLED_V1))
+
+            actual shouldBe expected
+        }
+
+        test("engine.order.cancelled.v1 스냅샷을 읽으면 원래 이벤트와 같다") {
+            ContractJson.readEnvelope<OrderCancelledV1>(snapshot(TradingTopics.ORDER_CANCELLED_V1)) shouldBe cancelled
+        }
+
+        test("engine.order.cancelled.v1 은 모르는 필드가 추가돼도 읽는다") {
+            val withExtra = edited(TradingTopics.ORDER_CANCELLED_V1, "\"side\":", "\"newField\": \"x\", \"side\":")
+
+            ContractJson.readEnvelope<OrderCancelledV1>(withExtra).payload shouldBe cancelled.payload
+        }
+
+        test("engine.order.cancelled.v1 은 filledQuantity 가 빠지면 읽지 못한다") {
+            val withoutFilled = edited(TradingTopics.ORDER_CANCELLED_V1, "\"filledQuantity\": 3,", "")
+
+            shouldThrowAny { ContractJson.readEnvelope<OrderCancelledV1>(withoutFilled) }
+        }
+
+        test("engine.order.cancelled.v1 은 sequence 가 빠지면 읽지 못한다") {
+            val original = snapshot(TradingTopics.ORDER_CANCELLED_V1)
+            val withoutSequence = original.replace(Regex(""",\s*"sequence": \d+"""), "")
+            withoutSequence shouldNotBe original
+
+            shouldThrowAny { ContractJson.readEnvelope<OrderCancelledV1>(withoutSequence) }
+        }
+
+        test("engine.order.cancelled.v1 은 cancelledQuantity 가 0 이면 읽지 못한다") {
+            val zeroCancelled = edited(TradingTopics.ORDER_CANCELLED_V1, "\"cancelledQuantity\": 7", "\"cancelledQuantity\": 0")
+
+            shouldThrowAny { ContractJson.readEnvelope<OrderCancelledV1>(zeroCancelled) }
+        }
+
+        test("engine.order.cancelled.v1 은 filledQuantity 가 0 이어도 읽는다") {
+            val noneFilled = edited(TradingTopics.ORDER_CANCELLED_V1, "\"filledQuantity\": 3", "\"filledQuantity\": 0")
+
+            ContractJson.readEnvelope<OrderCancelledV1>(noneFilled).payload.filledQuantity shouldBe Quantity.ZERO
+        }
+
+        test("engine.order.cancelled.v1 은 filledQuantity 가 음수면 읽지 못한다") {
+            val negativeFilled = edited(TradingTopics.ORDER_CANCELLED_V1, "\"filledQuantity\": 3", "\"filledQuantity\": -1")
+
+            shouldThrowAny { ContractJson.readEnvelope<OrderCancelledV1>(negativeFilled) }
+        }
+
+        test("OrderCancelledV1 은 취소 수량이 0보다 커야 한다") {
+            shouldThrow<IllegalArgumentException> { cancelled.payload.copy(cancelledQuantity = Quantity.ZERO) }
+        }
+
+        fun level(
+            price: Long,
+            quantity: Long,
+        ): BookLevel = BookLevel(Price(price), Quantity(quantity))
+
+        val bookChanged =
+            EventEnvelope.forTopic(
+                topic = TradingTopics.BOOK_CHANGED_V1,
+                eventId = EventIds.bookChanged(Symbol("TRDA"), EngineSequence(43)),
+                occurredAt = at,
+                producer = "engine-service",
+                payload =
+                    BookChangedV1(
+                        symbol = Symbol("TRDA"),
+                        sequence = EngineSequence(43),
+                        bids = listOf(level(12_330, 15), level(12_320, 4)),
+                        asks = listOf(level(12_340, 8), level(12_350, 20)),
+                    ),
+            )
+
+        test("engine.book.changed.v1 직렬화 결과가 스냅샷과 같다") {
+            val actual = ContractJson.mapper.readTree(ContractJson.write(bookChanged))
+            val expected = ContractJson.mapper.readTree(snapshot(TradingTopics.BOOK_CHANGED_V1))
+
+            actual shouldBe expected
+        }
+
+        test("engine.book.changed.v1 스냅샷을 읽으면 원래 이벤트와 같다") {
+            ContractJson.readEnvelope<BookChangedV1>(snapshot(TradingTopics.BOOK_CHANGED_V1)) shouldBe bookChanged
+        }
+
+        test("engine.book.changed.v1 은 모르는 필드가 추가돼도 읽는다") {
+            val withExtra = edited(TradingTopics.BOOK_CHANGED_V1, "\"bids\":", "\"newField\": \"x\", \"bids\":")
+
+            ContractJson.readEnvelope<BookChangedV1>(withExtra).payload shouldBe bookChanged.payload
+        }
+
+        test("engine.book.changed.v1 은 호가 한 줄에 모르는 필드가 있어도 읽는다") {
+            val withExtra =
+                edited(
+                    TradingTopics.BOOK_CHANGED_V1,
+                    "{ \"price\": 12330, \"quantity\": 15 }",
+                    "{ \"price\": 12330, \"quantity\": 15, \"orders\": 3 }",
+                )
+
+            ContractJson.readEnvelope<BookChangedV1>(withExtra).payload shouldBe bookChanged.payload
+        }
+
+        test("engine.book.changed.v1 은 빈 쪽을 빈 배열로 읽는다") {
+            val emptyBids =
+                edited(
+                    TradingTopics.BOOK_CHANGED_V1,
+                    "[\n      { \"price\": 12330, \"quantity\": 15 },\n      { \"price\": 12320, \"quantity\": 4 }\n    ]",
+                    "[]",
+                )
+
+            ContractJson.readEnvelope<BookChangedV1>(emptyBids).payload.bids shouldBe emptyList()
+        }
+
+        test("engine.book.changed.v1 은 asks 가 빠지면 읽지 못한다") {
+            val original = snapshot(TradingTopics.BOOK_CHANGED_V1)
+            val withoutAsks = original.replace(Regex(""",\s*"asks": \[[^\]]*\]"""), "")
+            withoutAsks shouldNotBe original
+
+            shouldThrowAny { ContractJson.readEnvelope<BookChangedV1>(withoutAsks) }
+        }
+
+        test("engine.book.changed.v1 은 bids 가 null 이면 읽지 못한다") {
+            val nullBids =
+                edited(
+                    TradingTopics.BOOK_CHANGED_V1,
+                    "[\n      { \"price\": 12330, \"quantity\": 15 },\n      { \"price\": 12320, \"quantity\": 4 }\n    ]",
+                    "null",
+                )
+
+            shouldThrowAny { ContractJson.readEnvelope<BookChangedV1>(nullBids) }
+        }
+
+        test("engine.book.changed.v1 은 호가 수량이 0 이면 읽지 못한다") {
+            val zeroLevel =
+                edited(TradingTopics.BOOK_CHANGED_V1, "{ \"price\": 12320, \"quantity\": 4 }", "{ \"price\": 12320, \"quantity\": 0 }")
+
+            shouldThrowAny { ContractJson.readEnvelope<BookChangedV1>(zeroLevel) }
+        }
+
+        test("engine.book.changed.v1 은 bids 가 높은 가격부터가 아니면 읽지 못한다") {
+            val ascendingBids = edited(TradingTopics.BOOK_CHANGED_V1, "\"price\": 12320", "\"price\": 12340")
+
+            shouldThrowAny { ContractJson.readEnvelope<BookChangedV1>(ascendingBids) }
+        }
+
+        test("BookChangedV1 은 정렬 · 겹침 · 깊이 · 엇갈림을 검증한다") {
+            val valid = bookChanged.payload
+
+            shouldThrow<IllegalArgumentException> { valid.copy(bids = listOf(level(12_320, 4), level(12_330, 15))) }
+            shouldThrow<IllegalArgumentException> { valid.copy(bids = listOf(level(12_330, 15), level(12_330, 4))) }
+            shouldThrow<IllegalArgumentException> { valid.copy(asks = listOf(level(12_350, 20), level(12_340, 8))) }
+            shouldThrow<IllegalArgumentException> { valid.copy(asks = listOf(level(12_330, 8))) }
+            shouldThrow<IllegalArgumentException> {
+                valid.copy(asks = (1..BookChangedV1.DEPTH + 1).map { level(12_340L + it * 10, 1) })
+            }
+            valid.copy(bids = emptyList(), asks = emptyList()).bids shouldBe emptyList()
+            valid.copy(asks = (1..BookChangedV1.DEPTH).map { level(12_340L + it * 10, 1) }).asks.size shouldBe BookChangedV1.DEPTH
+        }
+
+        test("BookChangedV1 의 호가 가격은 가격대 경계를 넘나들어도 된다") {
+            BookChangedV1(
+                symbol = Symbol("TRDA"),
+                sequence = EngineSequence(1),
+                bids = listOf(level(1_999, 1), level(1_998, 1)),
+                asks = listOf(level(2_000, 1), level(2_005, 1)),
+            ).asks.map { it.price } shouldBe listOf(Price(2_000), Price(2_005))
         }
     })

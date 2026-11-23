@@ -1,0 +1,19 @@
+{
+  "eventId": "book-changed:TRDA-43",
+  "eventType": "engine.book.changed",
+  "schemaVersion": 1,
+  "occurredAt": "2026-11-22T03:00:00.120Z",
+  "producer": "engine-service",
+  "payload": {
+    "symbol": "TRDA",
+    "sequence": 43,
+    "bids": [
+      { "price": 12330, "quantity": 15 },
+      { "price": 12320, "quantity": 4 }
+    ],
+    "asks": [
+      { "price": 12340, "quantity": 8 },
+      { "price": 12350, "quantity": 20 }
+    ]
+  }
+}
