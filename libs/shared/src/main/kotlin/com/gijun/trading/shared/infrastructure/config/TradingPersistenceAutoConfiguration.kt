@@ -1,28 +1,16 @@
-package com.gijun.trading.shared.infrastructure.persistence
+package com.gijun.trading.shared.infrastructure.config
 
 import com.gijun.trading.shared.application.port.outbound.TransactionPort
+import com.gijun.trading.shared.infrastructure.persistence.ExposedDatabases
+import com.gijun.trading.shared.infrastructure.persistence.ExposedTransactionAdapter
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxAppender
 import io.r2dbc.pool.ConnectionPool
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
-
-@ConfigurationProperties("trading.db")
-data class TradingDbProperties(
-    val url: String,
-    val username: String,
-    val password: String,
-    val poolSize: Int = 10,
-) {
-    init {
-        require(url.startsWith("r2dbc:postgresql://")) { "trading.db.url 은 r2dbc:postgresql:// 로 시작해야 한다 (JDBC 금지, ADR-0006)" }
-        require(poolSize > 0) { "trading.db.pool-size 는 1 이상이어야 한다: $poolSize" }
-    }
-}
 
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "trading.db", name = ["url"])

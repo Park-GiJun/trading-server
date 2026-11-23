@@ -1,4 +1,4 @@
-package com.gijun.trading.apigateway.security
+package com.gijun.trading.apigateway.infrastructure.config
 
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.Curve
