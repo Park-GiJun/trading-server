@@ -16,10 +16,4 @@ data class ListingListedV1(
         require(referencePrice > 0) { "referencePrice 는 0보다 커야 한다: $referencePrice" }
         require(referencePrice % tickSize == 0L) { "referencePrice 는 tickSize 의 배수여야 한다: $referencePrice / $tickSize" }
     }
-
-    companion object {
-        private const val EVENT_ID_PREFIX = "listing-listed:"
-
-        fun eventIdOf(symbol: Symbol): String = EVENT_ID_PREFIX + symbol.value
-    }
 }

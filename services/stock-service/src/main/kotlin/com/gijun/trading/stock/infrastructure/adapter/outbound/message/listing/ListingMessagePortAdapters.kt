@@ -2,6 +2,7 @@ package com.gijun.trading.stock.infrastructure.adapter.outbound.message.listing
 
 import com.gijun.trading.contracts.ContractJson
 import com.gijun.trading.contracts.EventEnvelope
+import com.gijun.trading.contracts.EventIds
 import com.gijun.trading.contracts.TradingTopics
 import com.gijun.trading.contracts.message.ListingListedV1
 import com.gijun.trading.shared.infrastructure.persistence.outbox.OutboxAppender
@@ -18,7 +19,7 @@ class ListingCommandMessageAdapter(
         val envelope =
             EventEnvelope.forTopic(
                 topic = TradingTopics.LISTING_LISTED_V1,
-                eventId = ListingListedV1.eventIdOf(listing.symbol),
+                eventId = EventIds.listingListed(listing.symbol),
                 occurredAt = listedAt,
                 producer = PRODUCER,
                 payload =

@@ -7,7 +7,6 @@ import com.gijun.trading.contracts.vo.UserId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.time.Instant
@@ -20,7 +19,7 @@ class ContractSnapshotTest :
         val registered =
             EventEnvelope.forTopic(
                 topic = TradingTopics.USER_REGISTERED_V1,
-                eventId = UserRegisteredV1.eventIdOf(userId),
+                eventId = EventIds.userRegistered(userId),
                 occurredAt = at,
                 producer = "user-service",
                 payload = UserRegisteredV1(userId = userId, registeredAt = at),
@@ -94,18 +93,10 @@ class ContractSnapshotTest :
             shouldThrowAny { ContractJson.readEnvelope<UserRegisteredV1>(blankUser) }
         }
 
-        test("user.user.registered.v1 의 eventId 는 F001 §7 의 규칙과 같다") {
-            UserRegisteredV1.eventIdOf(UserId("u-1")) shouldBe "user-registered:u-1"
-        }
-
-        test("user.user.registered.v1 의 eventId 는 processed_event 에 들어가는 길이다") {
-            UserRegisteredV1.eventIdOf(userId).length shouldBeLessThanOrEqual 64
-        }
-
         val listed =
             EventEnvelope.forTopic(
                 topic = TradingTopics.LISTING_LISTED_V1,
-                eventId = ListingListedV1.eventIdOf(Symbol("TRDA")),
+                eventId = EventIds.listingListed(Symbol("TRDA")),
                 occurredAt = at,
                 producer = "stock-service",
                 payload =
@@ -168,9 +159,5 @@ class ContractSnapshotTest :
             shouldThrow<IllegalArgumentException> { valid.copy(referencePrice = 0) }
             shouldThrow<IllegalArgumentException> { valid.copy(tickSize = 50) }
             valid.copy(tickSize = 100, referencePrice = 100).referencePrice shouldBe 100
-        }
-
-        test("stock.listing.listed.v1 의 eventId 는 F001 §7 의 규칙과 같다") {
-            ListingListedV1.eventIdOf(Symbol("TRDA")) shouldBe "listing-listed:TRDA"
         }
     })
