@@ -38,9 +38,9 @@
 **account-service**
 
 - [x] 7-1. 대표 이미지: `ListingTable`에 `image_path`(nullable) · `ListingModel.imagePath` · `GET /api/stocks` 응답의 `imagePath`. `infra/db/stock/V3__listing_image.sql`은 들어가 있고 2026-11-22 홈서버 `trading_stock`에 `trading_app`으로 적용했다(10행에 경로) (F001 §5.5). 왕복 테스트에 `image_path`를 더한다
-- [ ] 8. `infra/db/account/V2__account.sql`: `account`(PK `user_id`, 현금 `>= 0` CHECK, `version`) · `holding`(PK (`user_id`, `symbol`), 수량 · 원가 `>= 0`, 수량 합이 0이면 원가 0) · `account_event`((`event_type`, `ref_id`, `user_id`) UNIQUE) · `listing_copy`. `order_hold`는 04 단계
-- [ ] 9. `AccountTable` · `HoldingTable` · `AccountEventTable` · `ListingCopyTable` + 왕복 테스트
-- [ ] 10. 도메인 `domain/account/` · `domain/holding/`: `AccountModel` · `HoldingModel`(평균 단가 `costBasis / quantity` 내림, 저장하지 않는다), 시드 지급 순수 함수(현금 시드 + 상장 종목마다 시작 주식, `costBasis = referencePrice × 수량`은 `Math.multiplyExact`), `AccountErrorCode` · `AccountNotOpenedException`. 단위 테스트
+- [x] 8. `infra/db/account/V2__account.sql`: `account`(PK `user_id`, 현금 `>= 0` CHECK, `version`) · `holding`(PK (`user_id`, `symbol`), 수량 · 원가 `>= 0`, 수량 합이 0이면 원가 0) · `account_event`((`event_type`, `ref_id`, `user_id`) UNIQUE, 종류별 델타 CHECK) · `listing_copy`. 04 단계의 `order_hold`도 같은 파일에 넣었다 (Claude, 사용자 위임. 홈서버 적용은 아직)
+- [x] 9. `AccountTable` · `HoldingTable` · `AccountEventTable` · `ListingCopyTable`(+ `OrderHoldTable`) + 왕복 테스트 (Claude, 사용자 위임)
+- [x] 10. 도메인 `domain/account/` · `domain/holding/`: `AccountModel` · `HoldingModel`(평균 단가 `costBasis / quantity` 내림, 저장하지 않는다), 시드 지급 순수 함수(현금 시드 + 상장 종목마다 시작 주식, `costBasis = referencePrice × 수량`은 `Math.multiplyExact`), `AccountErrorCode` · `AccountNotOpenedException`. 단위 테스트 (Claude, 사용자 위임. 원장 `AccountEventModel`과 04 · 05 단계의 `OrderHoldModel` · 정산 계산도 함께 썼다)
 - [ ] 11. 영속 포트 · 어댑터: 계좌 · 보유 · 원장 · 종목 사본
 - [ ] 12. 리스너 `stock.listing.listed.v1` → `listing_copy` upsert. `processed_event`와 같은 트랜잭션
 - [ ] 13. 리스너 `user.user.registered.v1` → `account` + 종목마다 `holding` + `account_event`(`GRANT`) + `processed_event`를 한 트랜잭션으로. 시드 값은 `config-repo/account-service.yml`
@@ -51,7 +51,7 @@
 
 | # | 항목 | 제안 | 어디에 | 막는 단계 |
 |---|---|---|---|---|
-| 3 | `account_event.seq`를 매기는 방법 | 계좌마다 1부터 증가. `account.version`으로 같은 계좌의 동시 쓰기를 막는다 | F001 §5.2 | 8 |
+| 3 | `account_event.seq`를 매기는 방법 | 계좌마다 1부터 증가(표는 PK (`user_id`, `seq`)로 이렇게 만들었다, F001 §5.2). 남은 것: 같은 계좌의 동시 쓰기에서 다음 `seq`를 어떻게 얻는가. 제안은 `account.version` | F001 §5.2 | 11 |
 | 4 | 시드 수량을 설정에 두는 이름 | `trading.account.grant.cash`(10,000,000) · `trading.account.grant.quantity-per-listing`(100) | F001 §8.1 | 13 |
 
 ## 확인 기준
