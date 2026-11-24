@@ -1,6 +1,7 @@
 package com.gijun.trading.shared.testing
 
 import com.gijun.trading.shared.application.port.outbound.TransactionPort
+import com.gijun.trading.shared.infrastructure.persistence.ConstraintViolations
 import com.gijun.trading.shared.infrastructure.persistence.ExposedDatabases
 import com.gijun.trading.shared.infrastructure.persistence.ExposedTransactionAdapter
 import io.r2dbc.pool.ConnectionPool
@@ -22,6 +23,14 @@ class TestDatabase private constructor(
     val username: String = USER
     val password: String = USER
     val transactions: TransactionPort = ExposedTransactionAdapter(database)
+
+    suspend fun violationOf(block: suspend () -> Unit): String? =
+        try {
+            transactions.write { block() }
+            null
+        } catch (e: Exception) {
+            ConstraintViolations.nameOf(e) ?: throw e
+        }
 
     override fun close() {
         TransactionManager.closeAndUnregister(database)

@@ -21,7 +21,7 @@
 - [x] 6. outbox relay 설계를 ADR로 적는다: [ADR-0007](../../adr/0007-outbox-relay.md) (Claude)
 - [x] 7. `libs/shared`: `OutboxTable` + `OutboxAppender`(같은 트랜잭션 안에서 호출, 빈으로 등록), `OutboxTableTest`(embedded-postgres). 포트는 서비스마다 `<Agg>CommandMessagePort`로 두고 그 어댑터가 `OutboxAppender`를 쓴다 (첫 예: stock `ListingCommandMessagePort`)
 - [x] 8. `libs/shared`: outbox relay (`id` 순으로 읽기 → `KafkaTemplate.send()` ack 대기 → `sent_at` 기록). 실패 때 건너뛰지 않는 것을 테스트로 고정. `config-repo/application.yml`에 `trading.outbox.poll-interval` · `batch-size`
-- [ ] 9. `libs/shared`: `ProcessedEventTable` + 멱등 기록 포트 · 어댑터. 중복은 `ConstraintViolations.nameOf(e)`로 PK 이름을 보고 판별. `ProcessedEventTableTest`
+- [x] 9. `libs/shared`: `ProcessedEventTable` + 멱등 기록 포트 · 어댑터(`ProcessedEventPersistencePort.markProcessed(consumer, eventId): Boolean`). 중복은 `INSERT … ON CONFLICT DO NOTHING`(`insertIgnore`)의 들어간 행 수로 판별한다. PK 위반을 잡아 판별하면 PostgreSQL이 트랜잭션을 중단 상태로 두어 COMMIT이 실패한다. `ProcessedEventTableTest` (Claude, 사용자 위임)
 - [ ] 10. `libs/shared` 공통 Kafka 기반 점검: `AckMode.MANUAL`, `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`, 인프라 예외는 DLT로 보내지 않는 분류가 `TradingKafkaAutoConfiguration`에 있는지 확인하고 없는 것을 더한다
 - [ ] 11. 확인: `./gradlew :libs:contracts:test :libs:shared:test spotlessCheck` 통과, 서비스 다섯의 `<Svc>ArchitectureTest` 통과
 
