@@ -72,7 +72,11 @@
 | 매입 원가 | `costBasis` | 보유 수량 전체를 사는 데 든 돈의 합(원) |
 | 평균 단가 | `averagePrice` | `costBasis / 총 수량`(내림). 저장하지 않는 파생값 |
 | 시드 지급 | `Grant` | 계좌 개설 때 주는 현금과 시작 주식. 총량이 바뀌는 유일한 경로 |
+| 원장 | `AccountEvent` · `AccountEventType` (`GRANT` · `HOLD` · `RELEASE` · `BUY` · `SELL`) | 계좌에 일어난 일을 한 줄씩 적은 기록. `cashDelta` · `quantityDelta`는 총량(가능 + 묶임)의 변화다 (§5.2) |
+| 종목 사본 | `ListingCopy` | 다른 서비스가 상장 이벤트로 받아 둔 종목의 사본. `account`는 기준가, `order`는 상장 여부를 갖는다 |
 | 주문 | `Order` · `OrderId` | 사용자의 매수 · 매도 요청 하나. `order-service`가 상태를 갖는다. `OrderId`는 서버가 만드는 소문자 UUID |
+| 멱등 키 | `IdempotencyKey` | 주문 요청의 `Idempotency-Key` 헤더 값. 비어 있지 않은 64자 이하 문자열. (`userId`, 키)가 주문 하나를 가리킨다 |
+| 주문 전이 기록 | `OrderEvent` · `OrderEventType` (`PLACED` · `HOLD_PLACED` · `HOLD_REJECTED` · `TRADE_EXECUTED` · `CANCEL_REQUESTED` · `ORDER_CANCELLED`) | 주문 상태를 바꾼 원인을 한 줄씩 적은 기록 (§5.3) |
 | 매수 · 매도 | `Side` (`BUY` · `SELL`) | |
 | 주문 유형 | `OrderType` (`LIMIT` · `MARKET`) | M1은 `LIMIT`만 |
 | 수량 | `Quantity` | 주식 수(주). 0 이상이다. 주문 수량은 0보다 커야 한다 |
@@ -89,7 +93,9 @@
 | maker · taker | `makerSide` | 체결에서 호가창에 먼저 있던 주문이 maker, 들어와 맞은 주문이 taker다. `makerSide`는 maker의 `Side` |
 | 체결가 | `tradePrice` | maker 주문의 가격 |
 | 현재가 | `lastPrice` | 그 종목의 마지막 체결가 |
+| 시세 | `Quote` | 종목 하나의 현재가와 당일 시가 · 고가 · 저가 · 거래량. 첫 체결 때 생긴다 |
 | 캔들 | `Candle` | 1분 단위 시가 · 고가 · 저가 · 종가 · 거래량 |
+| 호가 스냅샷 | `BookSnapshot` | `stock-service`가 `engine.book.changed`로 받아 둔 상위 10호가 |
 | 봇 | `Bot` | `bot-service`가 돌리는 시장 참여자. 일반 회원으로 가입해 gateway API로 주문한다 |
 | 전략 | `BotStrategy` | 봇이 다음 주문을 정하는 순수 함수 |
 
@@ -173,9 +179,9 @@ flowchart LR
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `app_user` | `user_id`, `email`, `password_hash`, `display_name`, `status`, `created_at` | `email` UNIQUE(소문자 정규화). 상태 `ACTIVE` → `SUSPENDED` |
-| `user_event` | `user_id`, `seq`, `event_type`, `occurred_at` | append-only |
+| `user_event` | `user_id`, `seq`, `event_type`, `occurred_at` | append-only. PK (`user_id`, `seq`), `seq`는 회원마다 1부터. `event_type`은 `REGISTERED` · `SUSPENDED` |
 
-- `user_id`는 서버가 만드는 UUID 문자열이다. 비밀번호 해시는 Argon2id(Spring Security `Argon2PasswordEncoder`).
+- `user_id`는 서버가 만드는 소문자 UUID 문자열이다. `email`은 앞뒤 공백을 떼고 소문자로 바꿔 저장한다. 비밀번호 해시는 Argon2id(Spring Security `Argon2PasswordEncoder`).
 
 ### 5.2 `trading_account`
 
@@ -185,7 +191,23 @@ flowchart LR
 | `holding` | `user_id`, `symbol`, `available_quantity`, `reserved_quantity`, `cost_basis` | PK (`user_id`, `symbol`). 수량 · 원가 `>= 0`. 수량 합이 0이면 `cost_basis = 0` |
 | `order_hold` | `order_id`, `user_id`, `symbol`, `side`, `limit_price`, `held_quantity`, `remaining_quantity`, `cancelled_quantity`, `held_amount`, `status` | PK `order_id`. 상태 `HELD` → `RELEASED` · `SETTLED`. `remaining_quantity`가 0이 될 때만 `HELD`를 떠난다. 매수는 `held_amount = limit_price × remaining_quantity`를 늘 지킨다 |
 | `listing_copy` | `symbol`, `reference_price`, `listed_at` | 시작 주식 지급용 사본 |
-| `account_event` | `user_id`, `seq`, `event_type`, `cash_delta`, `symbol`, `quantity_delta`, `ref_id`, `occurred_at` | append-only 원장. `ref_id`는 `orderId` 또는 `tradeId`. (`event_type`, `ref_id`, `user_id`) UNIQUE |
+| `account_event` | `user_id`, `seq`, `event_type`, `cash_delta`, `symbol`, `quantity_delta`, `ref_id`, `occurred_at` | append-only 원장. PK (`user_id`, `seq`), `seq`는 계좌마다 1부터. (`event_type`, `ref_id`, `user_id`) UNIQUE. 종류와 델타는 아래 "원장" 표 |
+
+**원장 (`account_event`)**
+
+`cash_delta` · `quantity_delta`는 **총량(가능 + 묶임)의 변화**다. 가능과 묶임 사이를 옮기기만 하는 일은 0이다.
+
+| `event_type` | 언제 | `cash_delta` | `symbol` · `quantity_delta` | `ref_id` |
+|---|---|---|---|---|
+| `GRANT` | 시드 지급 (현금 한 줄 + 종목마다 한 줄) | 현금 줄은 `+시드`, 주식 줄은 0 | 현금 줄은 `symbol` 없음 · 0, 주식 줄은 종목 · `+수량` | 현금 줄은 `userId`, 주식 줄은 `symbol` |
+| `HOLD` | 대금 묶기 | 0 | 주문의 종목 · 0 | `orderId` |
+| `RELEASE` | 취소로 묶인 대금 해제 | 0 | 주문의 종목 · 0 | `orderId` |
+| `BUY` | 체결의 매수 쪽 정산 | `-(trade_price × q)` | 종목 · `+q` | `tradeId` |
+| `SELL` | 체결의 매도 쪽 정산 | `+(trade_price × q)` | 종목 · `-q` | `tradeId` |
+
+- 한 계좌의 `cash_delta` 합은 `available_cash + reserved_cash`, 종목별 `quantity_delta` 합은 `available_quantity + reserved_quantity`와 같다.
+- `GRANT`가 아닌 줄의 델타를 모든 계좌에 걸쳐 더하면 현금도 종목별 수량도 0이다. 총량 보존(§9-1)을 원장만으로 확인할 수 있다.
+- 자기 체결은 같은 `tradeId`로 `BUY` 한 줄과 `SELL` 한 줄이 같은 계좌에 남는다.
 
 - 잔고 변경은 조건부 UPDATE(`available_cash >= :amount`) 하나로 하고, `account_event`와 **같은 트랜잭션**에 쓴다. 못 바꾸면 거절이지 음수가 아니다.
 - `order_hold`는 체결(`engine.trade.executed`)과 취소(`engine.order.cancelled`)가 각각 `remaining_quantity`를 줄인다. 0이 되면 끝나고, 끝 상태는 `cancelled_quantity > 0`이면 `RELEASED`, 아니면 `SETTLED`다. 0이 되기 전에는 취소를 받았어도 `HELD`에 머문다.
@@ -196,10 +218,23 @@ flowchart LR
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `orders` | `order_id`, `user_id`, `idempotency_key`, `symbol`, `side`, `type`, `price`, `quantity`, `filled_quantity`, `cancelled_quantity`, `status`, `reject_reason`, `created_at`, `updated_at` | (`user_id`, `idempotency_key`) UNIQUE. `filled + cancelled <= quantity` |
-| `order_event` | `order_id`, `seq`, `event_type`, `ref_id`, `occurred_at` | append-only 상태 전이 로그. (`order_id`, `event_type`, `ref_id`) UNIQUE |
-| `listing_copy` | `symbol`, `status` | 주문 검증용 사본 |
+| `order_event` | `order_id`, `seq`, `event_type`, `ref_id`, `occurred_at` | append-only 상태 전이 로그. PK (`order_id`, `seq`), `seq`는 주문마다 1부터. (`order_id`, `event_type`, `ref_id`) UNIQUE. 종류는 아래 "주문 전이 기록" 표 |
+| `listing_copy` | `symbol`, `status` | 주문 검증용 사본. `status`는 `LISTED` · `DELISTED` |
 
 - `order_id`는 서버가 만드는 소문자 UUID 문자열이다 (`user_id`와 같다). 계약에서는 `OrderId`다. `eventId`가 `processed_event.event_id`(64자)에 들어간다.
+
+**주문 전이 기록 (`order_event`)**
+
+`event_type`은 전이를 일으킨 원인의 이름이다. 상태가 바뀌지 않아도(예: `CANCEL_REQUESTED`에 머무는 체결) 한 줄을 남긴다.
+
+| `event_type` | 원인 | `ref_id` |
+|---|---|---|
+| `PLACED` | 주문 접수 | `orderId` |
+| `HOLD_PLACED` | `account.hold.placed` | `orderId` |
+| `HOLD_REJECTED` | `account.hold.rejected` | `orderId` |
+| `TRADE_EXECUTED` | `engine.trade.executed` 한 건 | `tradeId` |
+| `CANCEL_REQUESTED` | 사용자의 취소 요청 | `orderId` |
+| `ORDER_CANCELLED` | `engine.order.cancelled` | `orderId` |
 
 **주문 상태**
 
@@ -231,11 +266,13 @@ stateDiagram-v2
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `book_order` | `order_id`, `symbol`, `user_id`, `side`, `price`, `quantity`, `remaining_quantity`, `sequence`, `status` | PK `order_id`. 상태 `OPEN` → `FILLED` · `CANCELLED`. `remaining > 0` ⇔ `OPEN` |
-| `trade` | `trade_id`, `symbol`, `sequence`, `price`, `quantity`, `buy_order_id`, `sell_order_id`, `buyer_user_id`, `seller_user_id`, `maker_side`, `executed_at` | PK `trade_id`. append-only |
+| `book_order` | `order_id`, `symbol`, `user_id`, `side`, `price`, `quantity`, `remaining_quantity`, `cancelled_quantity`, `sequence`, `status` | PK `order_id`. 상태 `OPEN` → `FILLED` · `CANCELLED`. `remaining > 0` ⇔ `OPEN`. 취소는 남은 수량 전부를 `cancelled_quantity`로 옮긴다. (`symbol`, `sequence`) UNIQUE |
+| `trade` | `trade_id`, `symbol`, `sequence`, `price`, `quantity`, `buy_order_id`, `sell_order_id`, `buyer_user_id`, `seller_user_id`, `maker_side`, `executed_at` | PK `trade_id`. append-only. (`symbol`, `sequence`) UNIQUE |
 | `symbol_sequence` | `symbol`, `last_sequence` | 종목마다 단조 증가 |
 | `cancel_request` | `order_id`, `symbol`, `requested_at` | 주문보다 먼저 도착한 취소 요청 (§8.3) |
 
+- **엔진에 도착한 주문은 모두 `book_order`에 한 행을 남긴다.** 들어오자마자 전부 체결된 주문은 `FILLED`, 먼저 온 취소 때문에 호가창에 오르지 못한 주문은 `CANCELLED`(`cancelled_quantity = quantity`)다. 취소 요청이 왔을 때 행이 있으면 이미 도착한 주문이고, 없으면 아직 오지 않은 주문이다 (§8.3).
+- 체결 수량은 `quantity - remaining_quantity - cancelled_quantity`다. 엔진에서도 `filled + cancelled + remaining = quantity`가 성립한다 (§9-5).
 - 메모리 호가창은 `book_order`의 `OPEN` 행과 같다. 기동 때와 트랜잭션 실패 때 이 표에서 다시 만든다 ([ADR-0005](../adr/0005-matching-engine-state.md)).
 
 ### 5.5 `trading_stock`
@@ -376,11 +413,13 @@ sequenceDiagram
 
 **매칭 (engine, 순수 함수)**
 
-`match(book: OrderBook, incoming: BookOrder, nextSequence: Long): MatchResult(book', trades, restingOrder?)`
+`match(book: OrderBook, incoming: BookOrder, nextSequence: EngineSequence, executedAt: Instant): MatchResult(book', trades, incoming', makers', lastSequence)`
 
+- **들어온 주문은 도착하자마자 시퀀스 하나를 받는다** (`incoming.sequence`). 이것이 시간 우선순위다. 체결은 그 다음 번호(`nextSequence`)부터 쓴다.
 - 반대편 최우선 호가부터 가격이 맞는 동안(`매수가 >= 매도가`) 체결한다. 체결가는 maker의 가격.
 - 체결마다 시퀀스를 하나씩 쓴다. `tradeId = <symbol>-<sequence>`.
-- 남은 수량은 호가창에 `sequence`와 함께 올린다.
+- 남은 수량은 도착 때 받은 `sequence` 그대로 호가창에 오른다. 전부 체결되면 호가창에 오르지 않는다.
+- 결과에는 바뀐 maker 주문(`makers'`)과 마지막으로 쓴 시퀀스(`lastSequence`)가 함께 나온다. 체결이 없으면 `incoming.sequence`다. 취소도 시퀀스 하나를 쓴다 (`engine.order.cancelled`의 `sequence`).
 - 시계는 쓰지 않는다. `executedAt`은 핸들러가 `Clock`에서 읽어 넘긴다.
 
 **정산 (account, 체결 하나 = 한 트랜잭션)**
