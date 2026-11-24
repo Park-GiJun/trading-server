@@ -41,6 +41,14 @@ class TradeIdTest :
             ).forEach { value -> shouldThrow<IllegalArgumentException> { TradeId(value) } }
         }
 
+        test("tradeId 에서 종목과 시퀀스를 꺼낼 수 있다") {
+            val tradeId = TradeId.of(Symbol("A1B2"), EngineSequence(Long.MAX_VALUE))
+
+            tradeId.symbol() shouldBe Symbol("A1B2")
+            tradeId.sequence() shouldBe EngineSequence(Long.MAX_VALUE)
+            TradeId("TRDA-42").sequence() shouldBe EngineSequence(42)
+        }
+
         test("toString 은 값 그대로다") {
             TradeId("TRDA-42").toString() shouldBe "TRDA-42"
         }
