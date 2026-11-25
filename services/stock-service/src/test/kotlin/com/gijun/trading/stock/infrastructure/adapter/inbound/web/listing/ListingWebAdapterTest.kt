@@ -32,6 +32,7 @@ class ListingWebAdapterTest :
             WebTestClient
                 .bindToController(ListingWebAdapter(getListings, getListing))
                 .controllerAdvice(GlobalExceptionHandler())
+                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
                 .build()
 
         beforeTest { asked.clear() }
