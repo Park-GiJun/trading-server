@@ -2,6 +2,12 @@ server:
   port: ${SERVER_PORT:19514}
 
 spring:
+  webflux:
+    apiversion:
+      use:
+        header: X-API-Version
+      default: 1
+      supported: 1
   kafka:
     consumer:
       group-id: ${KAFKA_GROUP_ORDER:order-service}
