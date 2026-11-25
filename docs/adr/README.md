@@ -13,5 +13,6 @@
 | [0009](0009-client-platform-layers.md) | 클라이언트는 `client/` 하나의 빌드에서 계약 · 공통 · 어댑터 · 플랫폼 앱 계층으로 나눈다 | Accepted |
 | [0010](0010-tick-size-by-price-band.md) | 호가 단위는 종목이 아니라 가격대가 정한다 | Accepted |
 | [0011](0011-gateway-is-not-a-bff.md) | gateway는 BFF로 쓰지 않고, 화면용 조합은 지금 두지 않는다 | Accepted |
+| [0012](0012-api-version-by-header.md) | API 버전은 요청 헤더 `X-API-Version`으로 받고 경로에 넣지 않는다 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)

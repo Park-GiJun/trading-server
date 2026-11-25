@@ -291,6 +291,13 @@ stateDiagram-v2
 
 모든 요청은 `Authorization: Bearer <JWT>`가 필요하다. 가입 · 로그인과 종목 조회만 예외다. 서비스는 `X-User-Id`만 믿는다.
 
+API 버전은 요청 헤더 `X-API-Version`으로 고른다 (ADR-0012). 아래 표는 버전 `1`이다.
+
+- 헤더가 없으면 버전 `1`이다. 값은 정수 하나다.
+- 경로에는 버전을 넣지 않는다. 같은 경로의 다른 버전은 헤더로만 구별한다.
+- 서비스가 지원하지 않는 버전은 400 `BAD_REQUEST`다 (아래 프레임워크 오류 규칙).
+- gateway는 이 헤더를 해석하지 않고 그대로 서비스에 넘긴다.
+
 | 서비스 | 요청 | 내용 | 실패 |
 |---|---|---|---|
 | user | `POST /api/auth/signup` | 본문 `email`, `password`, `displayName`. 201 `userId` | 형식 400 `INVALID_SIGNUP`, 중복 409 `EMAIL_TAKEN` |
