@@ -23,17 +23,38 @@ F001 §10의 M1 행을 풀어 쓴 것이다.
 
 ## 단계 파일
 
-단계 파일은 그 단계를 시작할 때 쓴다. 지금은 01과 03이 있다.
+단계 파일은 그 단계를 시작할 때 쓴다. 지금은 01 · 03 · 04가 있다.
 
 | # | 파일 | 내용 | 선행 |
 |---|---|---|---|
 | 01 | [M1/01-contracts-outbox.md](M1/01-contracts-outbox.md) | 이벤트 페이로드 10개와 공유 값 타입, 스냅샷 테스트, outbox 기록 · relay, 소비자 멱등 기록 공통 코드 | M0 |
 | 02 | `M1/02-user-auth.md` | `app_user` · `user_event` 표, 가입 · 로그인 · `GET /api/users/me`, ES256 토큰 발급, `user.user.registered.v1` 발행 | 01 |
 | 03 | [M1/03-listing-account.md](M1/03-listing-account.md) | `listing` 표와 시드 종목, 상장과 `stock.listing.listed.v1`, `account` · `holding` · `account_event` · `listing_copy` 표, 계좌 개설과 시드 지급, `GET /api/stocks` · `GET /api/accounts/me` | 01 · 02 (stock 도메인 · 표는 선행 없이 먼저 한다) |
-| 04 | `M1/04-order-hold.md` | `orders` · `order_event` · `listing_copy` 표, 주문 접수(멱등 키) · 조회, `order_hold` 표와 대금 묶기, `hold.placed / rejected` → `OPEN / REJECTED`, `order.order.submitted.v1` 발행 | 03 |
-| 05 | `M1/05-matching-settlement.md` | `book_order` · `trade` · `symbol_sequence` 표, 매칭 순수 함수, 엔진 리스너(레코드 하나 = 트랜잭션 하나)와 호가창 복원, 정산, 주문 상태 전이 | 04 |
+| 04 | [M1/04-order-hold.md](M1/04-order-hold.md) | `orders` · `order_event` · `listing_copy` 표, order의 종목 사본 리스너, 주문 접수(멱등 키) · 조회, 대금 묶기, `hold.placed / rejected` → `OPEN / REJECTED`, `order.order.submitted.v1` 발행 | 01 · 03의 stock 1~7 (묶기가 성공하려면 03의 계좌 개설) |
+| 05 | `M1/05-matching-settlement.md` | `book_order` · `trade` · `symbol_sequence` 표, 매칭 순수 함수, 엔진 리스너(레코드 하나 = 트랜잭션 하나)와 호가창 복원, 정산, 주문 상태 전이 | 04 · 02 · 03 |
 | 06 | `M1/06-cancel.md` | 취소 API, `cancel_request` 표, 엔진의 취소 세 갈래(F001 §8.3), 해제, 수량으로 종료 판단 | 05 |
 | 07 | `M1/07-verify.md` | 총량 보존 감사 쿼리, 재처리 · 순서 뒤바꿈 테스트, 홈서버 배포와 curl 시나리오, DLT 확인 | 06 |
+
+## 진행 순서: 거래 흐름을 따라 한 바퀴씩
+
+단계 번호는 다루는 범위이고, **진행은 거래 흐름이 일어나는 순서를 따른다.** 흐름의 한 칸을 끝까지(발행 → 소비 → 다음 이벤트) 돌아가게 만든 뒤 다음 칸으로 간다. 서비스 하나를 다 만들고 다음 서비스로 가지 않는다.
+엔진은 묶인 주문만 받으므로(F001 §9-4) 주문 다음 칸은 대금 묶기이고, 엔진은 그 뒤다.
+
+| 순서 | 흐름의 칸 | 서비스 | 단계 항목 | 이 칸이 끝나면 보이는 것 |
+|---|---|---|---|---|
+| 1 | 종목 상장 → `stock.listing.listed` | stock | 03-1~7 (끝남) | `GET /api/stocks` 50종목 |
+| 2 | 주문 접수 → `order.order.placed` | order | 04-1 · 04-2 (끝남) | `POST /api/orders` 202 `PENDING` |
+| 3 | `stock.listing.listed` → order 종목 사본 | order | 04-3 | 상장 종목의 주문이 404가 아니라 접수된다 |
+| 4 | `order.order.placed` → 대금 묶기 → `hold.placed` / `hold.rejected` | account | 04-4 · 04-5 | 계좌 없는 회원의 주문은 `ACCOUNT_NOT_OPENED`로 거절된다 |
+| 5 | `hold.placed` → `OPEN` + `order.order.submitted` / `hold.rejected` → `REJECTED` | order | 04-6 | 주문 상태가 `OPEN` · `REJECTED`로 바뀐다. 거절 갈래가 한 바퀴 돈다 |
+| 6 | 가입 → `user.user.registered` → 계좌 개설 · 시드 | user · account | 02 · 03-11~14 | 가입한 회원의 묶기가 성공해 주문이 `OPEN`이 된다 |
+| 7 | `order.order.submitted` → 매칭 → `engine.trade.executed` | engine | 05 | 매수 · 매도가 체결된다 |
+| 8 | `trade.executed` → 정산 · 체결 수량 반영 | account · order | 05 | 두 계좌의 현금 · 보유와 두 주문의 상태가 F001 §8.2 정산 표와 맞는다 |
+| 9 | 취소 | order · engine · account | 06 | 남은 수량만큼 풀린다 |
+| 10 | 확인 · 배포 | 전부 | 07 | DoD |
+
+- 6을 끝내기 전에도 4 · 5의 성공 갈래는 테스트에서 계좌 행을 직접 넣어 확인한다.
+- 7 · 8은 6이 끝나야 실제 흐름으로 이어진다 (묶기가 성공한 주문만 엔진에 간다).
 
 ## 먼저 정할 설계 (코드보다 문서)
 
@@ -41,7 +62,7 @@ F001 §10의 M1 행을 풀어 쓴 것이다.
 
 | # | 항목 | 어디에 | 막는 단계 |
 |---|---|---|---|
-| - | 없음 | - | - |
+| - | 없음. `processed_event.consumer` 값(F001 §7)과 `account_event.seq`를 매기는 법(F001 §5.2)은 정했다 | - | - |
 
 ## M1에서 하지 않는 것
 
