@@ -1,6 +1,6 @@
 package com.gijun.trading.shared.infrastructure.config
 
-import com.gijun.trading.shared.infrastructure.kafka.InfrastructureUnavailableException
+import com.gijun.trading.shared.infrastructure.kafka.KafkaRecordFailures
 import com.gijun.trading.shared.infrastructure.kafka.KafkaTopicVerifier
 import com.gijun.trading.shared.infrastructure.kafka.NonRetryableRecordException
 import com.gijun.trading.shared.infrastructure.kafka.RequiredTopics
@@ -37,10 +37,13 @@ class TradingKafkaAutoConfiguration {
     @Bean
     @ConditionalOnBean(KafkaOperations::class)
     fun tradingKafkaErrorHandler(template: KafkaOperations<*, *>): CommonErrorHandler =
-        DefaultErrorHandler(DeadLetterPublishingRecoverer(template), recordErrorBackOff()).apply {
+        DefaultErrorHandler(
+            DeadLetterPublishingRecoverer(template) { record, _ -> KafkaRecordFailures.deadLetterOf(record) },
+            recordErrorBackOff(),
+        ).apply {
             addNotRetryableExceptions(NonRetryableRecordException::class.java)
             setBackOffFunction { record, exception ->
-                if (exception.hasCause<InfrastructureUnavailableException>()) {
+                if (KafkaRecordFailures.isInfrastructure(exception)) {
                     log.warn { "인프라 장애로 재시도 topic=${record.topic()} partition=${record.partition()} offset=${record.offset()}" }
                     INFRASTRUCTURE_BACK_OFF
                 } else {
@@ -61,9 +64,6 @@ class TradingKafkaAutoConfiguration {
             maxInterval = MAX_INTERVAL_MS
             maxAttempts = MAX_RECORD_RETRIES
         }
-
-    private inline fun <reified T : Throwable> Throwable.hasCause(): Boolean =
-        generateSequence(this) { it.cause.takeIf { cause -> cause !== it } }.any { it is T }
 
     private companion object {
         const val INITIAL_INTERVAL_MS = 500L

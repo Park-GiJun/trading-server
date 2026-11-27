@@ -22,8 +22,8 @@
 - [x] 7. `libs/shared`: `OutboxTable` + `OutboxAppender`(같은 트랜잭션 안에서 호출, 빈으로 등록), `OutboxTableTest`(embedded-postgres). 포트는 서비스마다 `<Agg>CommandMessagePort`로 두고 그 어댑터가 `OutboxAppender`를 쓴다 (첫 예: stock `ListingCommandMessagePort`)
 - [x] 8. `libs/shared`: outbox relay (`id` 순으로 읽기 → `KafkaTemplate.send()` ack 대기 → `sent_at` 기록). 실패 때 건너뛰지 않는 것을 테스트로 고정. `config-repo/application.yml`에 `trading.outbox.poll-interval` · `batch-size`
 - [x] 9. `libs/shared`: `ProcessedEventTable` + 멱등 기록 포트 · 어댑터(`ProcessedEventPersistencePort.markProcessed(consumer, eventId): Boolean`). 중복은 `INSERT … ON CONFLICT DO NOTHING`(`insertIgnore`)의 들어간 행 수로 판별한다. PK 위반을 잡아 판별하면 PostgreSQL이 트랜잭션을 중단 상태로 두어 COMMIT이 실패한다. `ProcessedEventTableTest` (Claude, 사용자 위임)
-- [ ] 10. `libs/shared` 공통 Kafka 기반 점검: `AckMode.MANUAL`, `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`, 인프라 예외는 DLT로 보내지 않는 분류가 `TradingKafkaAutoConfiguration`에 있는지 확인하고 없는 것을 더한다
-- [ ] 11. 확인: `./gradlew :libs:contracts:test :libs:shared:test spotlessCheck` 통과, 서비스 다섯의 `<Svc>ArchitectureTest` 통과
+- [x] 10. `libs/shared` 공통 Kafka 기반 점검: `AckMode.MANUAL`, `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`, 인프라 예외는 DLT로 보내지 않는 분류가 `TradingKafkaAutoConfiguration`에 있는지 확인하고 없는 것을 더한다
+- [x] 11. 확인: `./gradlew :libs:contracts:test :libs:shared:test spotlessCheck` 통과, 서비스 다섯의 `<Svc>ArchitectureTest` 통과
 
 ## 페이로드 표 (F001 §7)
 
@@ -48,3 +48,17 @@
 - outbox에 적은 행이 Kafka에 한 번 이상 나가고, relay가 죽었다 살아나도 빠지는 행이 없다. 보내는 순서는 `id` 순이다.
 - 같은 `(consumer, eventId)`를 두 번 기록하면 두 번째는 중복으로 판별되고 도메인 변경 없이 끝난다.
 - 소스에 주석이 없다 (Konsist).
+
+## 리스너 오류 분류 (10)
+
+`TradingKafkaAutoConfiguration`의 `DefaultErrorHandler`가 `KafkaRecordFailures.isInfrastructure`로 나눈다. 예외 자신과 `cause` 사슬 중 하나라도 아래 타입(하위 타입 포함)이면 인프라 장애다.
+
+| 타입 | 언제 | 처리 |
+|---|---|---|
+| `InfrastructureUnavailableException` | 서비스가 직접 인프라 장애로 알린다 | 5초 간격 무한 재시도, DLT로 보내지 않는다 |
+| `io.r2dbc.spi.R2dbcTransientException` | 연결 끊김(`R2dbcTransientResourceException`), 타임아웃(`R2dbcTimeoutException`, r2dbc-pool의 acquire timeout 포함), 롤백 | 같음 |
+| `io.r2dbc.spi.R2dbcNonTransientResourceException` | DB에 붙지 못함 | 같음 |
+| `java.net.ConnectException` | 연결 거부 | 같음 |
+| `java.util.concurrent.TimeoutException` | 감싸지 않은 타임아웃 | 같음 |
+
+그 밖의 예외는 레코드 오류다. 지수 백오프(500ms에서 2배씩, 최대 10초) 5회 뒤 같은 파티션의 `<topic>.DLT`(`TradingTopics.dltOf`)로 보낸다. `NonRetryableRecordException`(`ContractViolationException` 포함)은 재시도 없이 바로 DLT다. `R2dbcDataIntegrityViolationException` · `R2dbcBadGrammarException`은 레코드 오류로 둔다. `IOException` 전체는 인프라로 보지 않는다.
