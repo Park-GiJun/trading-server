@@ -10,6 +10,7 @@ dependencies {
     api(platform(libs.kotlinx.coroutines.bom))
 
     api(project(":libs:kernel"))
+    implementation(project(":libs:contracts"))
     api(libs.exposed.core)
     api(libs.exposed.r2dbc)
     api(libs.exposed.json)
