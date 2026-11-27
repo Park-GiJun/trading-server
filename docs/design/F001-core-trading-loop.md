@@ -210,6 +210,8 @@ flowchart LR
 - 자기 체결은 같은 `tradeId`로 `BUY` 한 줄과 `SELL` 한 줄이 같은 계좌에 남는다.
 
 - 잔고 변경은 조건부 UPDATE(`available_cash >= :amount`) 하나로 하고, `account_event`와 **같은 트랜잭션**에 쓴다. 못 바꾸면 거절이지 음수가 아니다.
+- **`account_event.seq`는 계좌 행을 잠근 뒤 매긴다.** 계좌 개설이 아닌 트랜잭션이 원장 줄을 쓸 때는 먼저 그 계좌의 `account` 행을 UPDATE한다. 현금이 바뀌면 조건부 UPDATE에, 바뀌지 않으면(매도 묶기 · 매도자 정산 · 매도 해제) 그 행만 골라 `version = version + 1`을 건다. 이 UPDATE가 행 잠금을 잡아 같은 계좌의 쓰기가 줄을 선다. 잠금을 잡은 뒤 그 계좌의 `max(seq) + 1`부터 줄마다 1씩 쓴다. 조건이 맞지 않아 0행이 바뀌면 거절이고 원장 줄도 쓰지 않는다. 계좌 개설은 `account` 행을 넣는 트랜잭션에서 `GRANT` 줄에 1부터 매긴다.
+- `version`은 계좌 행이 바뀐 횟수다. `seq`와 같은 값이라고 기대하지 않는다 (개설 때 0이고, 한 트랜잭션이 원장 여러 줄을 써도 1만 오른다).
 - `order_hold`는 체결(`engine.trade.executed`)과 취소(`engine.order.cancelled`)가 각각 `remaining_quantity`를 줄인다. 0이 되면 끝나고, 끝 상태는 `cancelled_quantity > 0`이면 `RELEASED`, 아니면 `SETTLED`다. 0이 되기 전에는 취소를 받았어도 `HELD`에 머문다.
 - 두 이벤트는 토픽이 달라 어느 쪽이 먼저 올지 모른다 (§7). 체결의 정산 금액과 취소의 해제 금액은 각자의 수량만으로 정해지고 서로를 보지 않으므로, 어느 순서로 처리해도 잔고 · 보유 · `order_hold`의 끝 상태가 같다 ([ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md)).
 
@@ -334,6 +336,8 @@ API 버전은 요청 헤더 `X-API-Version`으로 고른다 (ADR-0012). 아래 �
 토픽 이름은 `<context>.<subject>.<event>.v<N>`, 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다.** relay는 `id` 순으로 보내고 실패하면 건너뛰지 않고 멈춘다 ([ADR-0007](../adr/0007-outbox-relay.md)). 상수는 `TradingTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`.
 
 `eventId`는 `libs/contracts`의 `EventIds`가 아래 표의 규칙으로 만든다. 접두사는 `EventIds` 한 곳에만 있고, 페이로드와 서비스는 접두사를 따로 적지 않고 `EventIds`를 부른다. 모든 `eventId`는 `processed_event.event_id`(64자)에 들어가야 한다.
+
+소비자의 멱등 기록 `processed_event(consumer, event_id)`의 `consumer`는 `<서비스 이름>.<리스너 이름>`이다 (예: `order-service.listing-listed`, `account-service.order-placed`). 리스너 이름은 소비하는 토픽의 `<subject>-<event>`다. 같은 서비스 안의 리스너끼리 겹치지 않고, 한 번 정한 값은 바꾸지 않는다 (바꾸면 이미 처리한 이벤트를 다시 처리한다). 값은 그 리스너의 핸들러에 상수 하나로 둔다.
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|

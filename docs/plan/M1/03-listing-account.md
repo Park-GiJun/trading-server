@@ -3,6 +3,7 @@
 > 근거: [F001 §2 · §3 · §5.2 · §5.5 · §6 · §7 · §8.1 · §9](../../design/F001-core-trading-loop.md) · [ADR-0003](../../adr/0003-order-saga-and-data-ownership.md) · [ADR-0007](../../adr/0007-outbox-relay.md). 선행: 아래 "01 · 02에 기대는 단계" 표.
 > 끝나면: 시드 종목이 `LISTED`가 되어 `stock.listing.listed.v1`이 나가고, 가입한 회원에게 계좌가 열려 시드가 한 번만 지급되고, `GET /api/stocks` · `GET /api/accounts/me`로 보인다.
 > 순서: stock 도메인(1) → stock 표(2·3) → stock 영속(4) → 상장(5·6) → stock 조회(7) → account 표(8·9) → account 도메인(10) → account 영속(11) → 사본 · 개설(12·13) → account 조회(14) → 확인(15).
+> 진행: account 11~15는 거래 흐름 순서상 04의 묶기(04-4~6) 뒤, 02(가입)와 함께 한다 ([M1 "진행 순서"](../M1-core-loop.md) 6번 칸).
 
 ## 현황 (2026-11-22)
 
@@ -51,7 +52,7 @@
 
 | # | 항목 | 제안 | 어디에 | 막는 단계 |
 |---|---|---|---|---|
-| 3 | `account_event.seq`를 매기는 방법 | 계좌마다 1부터 증가(표는 PK (`user_id`, `seq`)로 이렇게 만들었다, F001 §5.2). 남은 것: 같은 계좌의 동시 쓰기에서 다음 `seq`를 어떻게 얻는가. 제안은 `account.version` | F001 §5.2 | 11 |
+| 3 | `account_event.seq`를 매기는 방법 | 정했다 (F001 §5.2): 계좌 개설은 `GRANT` 줄에 1부터, 그 뒤는 `account` 행을 UPDATE해 잠근 다음 `max(seq) + 1`부터 | F001 §5.2 | 11 |
 | 4 | 시드 수량을 설정에 두는 이름 | `trading.account.grant.cash`(10,000,000) · `trading.account.grant.quantity-per-listing`(100) | F001 §8.1 | 13 |
 
 ## 확인 기준
