@@ -32,11 +32,24 @@ trading:
     poll-interval: 200ms
     batch-size: 100
 
+# 지표는 lab-server Prometheus 가 /actuator/prometheus 를 긁어 간다 (OTLP push 는 끈다). 태그 application 이 서비스를 가른다.
+# 히스토그램은 대시보드가 p50/p95/p99 를 histogram_quantile 로 계산하는 지표에만 켠다 (시계열 수가 버킷만큼 는다).
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        http.client.requests: true
+        spring.kafka.listener: true
+        spring.kafka.template: true
+        spring.cloud.gateway.requests: true
+        trading.outbox.lag: true
   tracing:
     sampling:
       probability: 1.0

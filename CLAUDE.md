@@ -192,7 +192,7 @@ services/<svc>/   com.gijun.trading.<svc>/
 - 공유 인프라: `infra-postgres`(pg16, 5432), `infra-redis`(redis 8, requirepass), `infra-kafka`(4.4.0 단일 브로커). 네트워크는 `infra-net`(external) + `trading-net`.
 - Postgres에는 `postgres` 롤이 없다. DB · 롤 생성은 admin superuser로 하고, **앱은 전용 롤 `trading_app`으로만 접속한다.**
 - **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 자동 생성에 기대지 않는다. 앱은 기동 때 파티션 수를 검증한다. **파티션 수는 나중에 늘리지 않는다** (키→파티션 매핑이 바뀌어 순서가 깨진다). RF는 1.
-- **관측 인프라(Grafana · Loki · Tempo · Alloy)는 lab-server가 소유한다.** 이 저장소는 띄우지 않는다. 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`). 관측이 죽어도 거래는 멈추지 않는다.
+- **관측 인프라(Grafana · Loki · Tempo · Alloy)는 lab-server가 소유한다.** 이 저장소는 띄우지 않는다. 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`), 지표는 `/actuator/prometheus`를 lab-server가 `lab-otlp` 망에서 긁어 간다 (ADR-0014). 지표 이름을 바꾸면 lab-server 대시보드가 깨진다. 관측이 죽어도 거래는 멈추지 않는다.
 - 호스트 IP · 계정명 · 시크릿 · API 키 · webhook URL을 저장소에 커밋하지 않는다 (`.env` / `deploy/.env`, 미추적). fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다.
 - **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `ACCOUNT_DB`, `ORDER_DB`, `ENGINE_DB`, `STOCK_DB`). 하나로 합치면 조인하고 싶어지고 경계가 무너진다.
 - 서비스마다 `mem_limit`을 지정한다.

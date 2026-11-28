@@ -19,6 +19,7 @@ extra["kotlin-coroutines.version"] = catalogVersion("kotlinxCoroutines")
 
 dependencies {
     "implementation"("org.springframework.boot:spring-boot-starter-actuator")
+    "runtimeOnly"("io.micrometer:micrometer-registry-prometheus")
     "implementation"("org.jetbrains.kotlin:kotlin-reflect")
     "implementation"(catalogLibrary("kotlin-logging"))
 

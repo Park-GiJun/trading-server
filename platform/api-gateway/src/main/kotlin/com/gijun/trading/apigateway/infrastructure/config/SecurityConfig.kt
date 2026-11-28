@@ -34,6 +34,7 @@ class SecurityConfig {
                 authorize(pathMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login"), permitAll)
                 authorize(pathMatchers(HttpMethod.GET, "/api/stocks/**"), permitAll)
                 authorize("/actuator/health", permitAll)
+                authorize("/actuator/prometheus", permitAll)
                 authorize(anyExchange, authenticated)
             }
             oauth2ResourceServer { jwt { } }

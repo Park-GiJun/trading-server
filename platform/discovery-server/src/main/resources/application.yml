@@ -16,8 +16,15 @@ eureka:
     # 서버 한 대라 복제 대상이 없다. 인스턴스가 적어 자기 보호 모드가 죽은 인스턴스를 붙잡아 두므로 끈다.
     enable-self-preservation: false
 
+# 지표 설정은 config-repo/application.yml 과 같게 둔다.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
