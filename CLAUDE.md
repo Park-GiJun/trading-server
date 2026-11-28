@@ -127,7 +127,7 @@ trading-server/
 ├─ libs/                      kernel · shared · contracts
 ├─ client/                    클라이언트 (KMP, 독립 Gradle 빌드, ADR-0008 · ADR-0009): contract · core · demo(더미 거래소) · web(콘솔, Compose HTML)
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · kafka/create-topics.sh
-├─ deploy/                    docker-compose.yml · nginx/sub.gijun.net.conf · .env.example (실제 .env는 미추적)
+├─ deploy/                    deploy.sh(배포 진입점, ADR-0013) · docker-compose.yml · nginx/sub.gijun.net.conf · .env.example (실제 .env는 미추적)
 └─ docs/                      설계 정본
 ```
 

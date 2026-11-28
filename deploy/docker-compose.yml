@@ -1,6 +1,7 @@
-# trading-server 홈서버 배포. Jenkins 잡 trading-server 가 build · up 한다 (Jenkinsfile).
+# trading-server 홈서버 배포. Jenkins 잡 trading-server 와 수동 배포가 모두 deploy/deploy.sh 로 build · up 한다 (deploy/README.md).
 #
-# 실행: docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# 백엔드 이미지는 deploy/jars/<APP>.jar 를 담기만 한다. jar 는 deploy.sh 가 Gradle 한 번으로 만든다 (ADR-0013).
+# 그래서 `docker compose build` 를 직접 부르기 전에 jar 가 있어야 한다. 이미지는 하나씩 빌드한다 (동시 빌드가 홈서버를 멈춘 적이 있다).
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
 # 호스트에 포트를 여는 것은 gateway(127.0.0.1:19501, 컨테이너 안은 19500)와 콘솔(127.0.0.1:19530, 컨테이너 안은 80)뿐이다.
 # 콘솔은 nginx 정적 서버이고 지금은 더미 거래소로만 동작해 다른 컨테이너에 기대지 않는다 (ADR-0008).
@@ -31,7 +32,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: platform:config-server
         APP: config-server
     image: trading-config-server
     container_name: trading-config-server
@@ -52,7 +52,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: platform:discovery-server
         APP: discovery-server
     image: trading-discovery-server
     container_name: trading-discovery-server
@@ -73,7 +72,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: platform:api-gateway
         APP: api-gateway
     image: trading-api-gateway
     container_name: trading-api-gateway
@@ -96,7 +94,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:user-service
         APP: user-service
     image: trading-user-service
     container_name: trading-user-service
@@ -114,7 +111,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:account-service
         APP: account-service
     image: trading-account-service
     container_name: trading-account-service
@@ -132,7 +128,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:order-service
         APP: order-service
     image: trading-order-service
     container_name: trading-order-service
@@ -150,7 +145,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:engine-service
         APP: engine-service
     image: trading-engine-service
     container_name: trading-engine-service
@@ -168,7 +162,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:stock-service
         APP: stock-service
     image: trading-stock-service
     container_name: trading-stock-service
@@ -186,7 +179,6 @@ services:
       context: ..
       dockerfile: Dockerfile
       args:
-        MODULE: services:bot-service
         APP: bot-service
     image: trading-bot-service
     container_name: trading-bot-service

@@ -24,3 +24,7 @@ Thumbs.db
 
 # 로그
 *.log
+
+# 배포 (deploy/deploy.sh)
+deploy/jars/
+/DEPLOYED_COMMIT

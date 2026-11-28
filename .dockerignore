@@ -1,16 +1,3 @@
-.git
-.gradle
-.kotlin
-.idea
-.claude
-**/build
-simulation/target
-.env
-deploy/.env
-*.env.local
-*.stackdump
-history
-docs
-postman
-logs
-*.log
+# 루트 context 는 백엔드 런타임 이미지만 쓴다. deploy/deploy.sh 가 만든 jar 만 보낸다 (Dockerfile, ADR-0013).
+*
+!deploy/jars/*.jar
