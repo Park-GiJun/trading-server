@@ -23,6 +23,7 @@ dependencies {
     compileOnly("org.springframework.boot:spring-boot-starter-kafka")
     compileOnly("org.postgresql:r2dbc-postgresql")
     compileOnly("tools.jackson.module:jackson-module-kotlin")
+    compileOnly("io.micrometer:micrometer-core")
     compileOnly("io.micrometer:micrometer-tracing")
     compileOnly("io.micrometer:context-propagation")
 
@@ -31,6 +32,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("tools.jackson.module:jackson-module-kotlin")
     testImplementation("org.postgresql:r2dbc-postgresql")
+    testImplementation("io.micrometer:micrometer-core")
 
     testFixturesApi(platform(libs.spring.boot.dependencies))
     testFixturesApi(platform(libs.kotlinx.coroutines.bom))

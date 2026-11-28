@@ -6,6 +6,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -17,7 +18,14 @@ import org.springframework.kafka.mock.MockProducerFactory
 
 class KafkaOutboxPublisherTest :
     FunSpec({
-        val row = OutboxRow(OutboxId(1), "stock.listing.listed.v1", "TRDA", """{"eventId":"listing-listed:TRDA"}""")
+        val row =
+            OutboxRow(
+                OutboxId(1),
+                "stock.listing.listed.v1",
+                "TRDA",
+                """{"eventId":"listing-listed:TRDA"}""",
+                Instant.parse("2026-11-23T03:00:00Z"),
+            )
 
         fun producer(): MockProducer<String, String> = MockProducer(false, null, StringSerializer(), StringSerializer())
 

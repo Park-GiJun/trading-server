@@ -39,5 +39,6 @@ class OutboxQueue {
             topic = this[OutboxTable.topic],
             key = this[OutboxTable.msgKey],
             payload = this[OutboxTable.payload],
+            createdAt = this[OutboxTable.createdAt],
         )
 }
