@@ -32,10 +32,10 @@
 `trading-console` 컨테이너(nginx)로 나간다. 홈서버에서 `127.0.0.1:19530` 으로 열린다.
 
 ```
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build console
+bash deploy/deploy.sh --env-file <env 파일> console
 ```
 
-Jenkins 잡 `trading-server` 에서는 `SERVICE=console` 을 고른다.
+`client/` 가 바뀌면 기본 대상 `changed` 가 콘솔을 고른다. Jenkins 잡 `trading-server` 에서 콘솔만 올릴 때는 `SERVICE=console` 을 준다. 자세한 것은 [deploy/README.md](../deploy/README.md).
 공개 주소는 `https://sub.gijun.net` 이다. 호스트 nginx 설정의 정본은 `deploy/nginx/sub.gijun.net.conf` 이다.
 
 ## 화면 (`web`)

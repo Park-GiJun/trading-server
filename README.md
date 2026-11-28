@@ -46,6 +46,10 @@ Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gat
 
 값이 없거나 Config Server · DB에 붙지 못하면 부팅이 실패한다.
 
+## 배포
+
+홈서버 배포는 `bash deploy/deploy.sh --env-file <env 파일>` 하나다. 지난 배포 뒤로 바뀐 모듈만 고르고, jar 는 Gradle 한 번으로 만든 뒤 이미지를 하나씩 빌드한다. 쓰는 법은 [deploy/README.md](deploy/README.md), 근거는 [ADR-0013](docs/adr/0013-deploy-jars-outside-image-changed-only.md).
+
 ## 문서
 
 | 문서 | 내용 |
