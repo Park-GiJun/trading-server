@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# 로컬 개발 인프라(Postgres · Kafka)를 띄우고 마이그레이션 · 토픽까지 맞춘다. 앱은 IDE 나 ./gradlew bootRun 으로 띄운다.
+#
+#   ./dev up        컨테이너를 띄우고 마이그레이션(Flyway) · 토픽 생성까지 한다. 여러 번 해도 안전하다
+#   ./dev down      컨테이너를 내린다 (데이터는 남는다)
+#   ./dev reset     데이터까지 지우고 처음부터 다시 up
+#   ./dev migrate   마이그레이션만 다시 적용한다 (새 V*.sql 을 더했을 때)
+#   ./dev topics    토픽만 다시 맞춘다 (TradingTopics 를 고쳤을 때)
+#   ./dev status    컨테이너 상태와 database 별 마이그레이션 이력
+#   ./dev psql <svc>   해당 database 에 trading_app 으로 접속한다 (svc: user · account · order · engine · stock)
+#
+# env 는 .env.dev(미추적)에서 읽는다. 없으면 .env.dev.example 을 복사해 만든다.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$ROOT/.env.dev"
+COMPOSE_FILE="$ROOT/infra/dev/compose.yml"
+export MSYS_NO_PATHCONV=1
+
+die() { echo "dev: $*" >&2; exit 1; }
+
+ensure_env() {
+    if [[ ! -f "$ENV_FILE" ]]; then
+        cp "$ROOT/.env.dev.example" "$ENV_FILE"
+        echo "dev: .env.dev 를 .env.dev.example 에서 만들었다"
+    fi
+    set -a
+    # shellcheck disable=SC1090
+    . <(tr -d '\r' <"$ENV_FILE")
+    set +a
+}
+
+host_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+
+compose() { docker compose --env-file "$(host_path "$ENV_FILE")" -f "$(host_path "$COMPOSE_FILE")" "$@"; }
+
+migrate() { bash "$ROOT/infra/db/migrate.sh" --network trading-dev --host postgres:5432 "$@"; }
+
+topics() {
+    echo "== Kafka 토픽"
+    KAFKA_CONTAINER=trading-dev-kafka BOOTSTRAP=localhost:19092 bash "$ROOT/infra/kafka/create-topics.sh"
+}
+
+up() {
+    echo "== 컨테이너"
+    compose up -d --wait
+    migrate migrate
+    topics
+    echo
+    echo "준비됐다. Postgres 127.0.0.1:15432 · Kafka 127.0.0.1:19092. 앱 env 는 .env.dev"
+}
+
+command -v docker >/dev/null 2>&1 || die "docker 가 없다"
+cmd="${1:-}"
+[[ -n "$cmd" ]] || { sed -n '2,11p' "${BASH_SOURCE[0]}"; exit 1; }
+shift
+ensure_env
+
+case "$cmd" in
+    up) up ;;
+    down) compose down ;;
+    reset)
+        compose down -v
+        up
+        ;;
+    migrate) migrate migrate "$@" ;;
+    topics) topics ;;
+    status)
+        compose ps
+        migrate info "$@"
+        ;;
+    psql)
+        svc="${1:?psql <svc> (user · account · order · engine · stock)}"
+        docker exec -it -e PGPASSWORD="$DB_PASSWORD" trading-dev-postgres psql -U "$DB_USERNAME" -d "trading_$svc"
+        ;;
+    *) die "모르는 명령: $cmd" ;;
+esac

@@ -1,0 +1,63 @@
+# 로컬 개발용 Postgres · Kafka. 홈서버용은 deploy/docker-compose.yml 이다. 직접 부르지 말고 저장소 루트의 ./dev 로 쓴다.
+# 앱은 띄우지 않는다. IDE 나 ./gradlew bootRun 으로 띄우고 env 는 .env.dev 에서 읽는다 (.env.dev.example).
+# 호스트에는 127.0.0.1 로만 연다: Postgres 15432, Kafka 19092.
+name: trading-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: trading-dev-postgres
+    environment:
+      POSTGRES_USER: trading_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD 가 필요하다 (.env.dev)}
+      POSTGRES_DB: postgres
+      TRADING_APP_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 가 필요하다 (.env.dev)}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../init-databases.sql:/trading/init-databases.sql:ro
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-trading.sh:ro
+    ports:
+      - "127.0.0.1:15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trading_admin -d trading_stock"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [trading-dev]
+
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: trading-dev-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:19092:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+    networks: [trading-dev]
+
+volumes:
+  postgres-data:
+  kafka-data:
+
+networks:
+  trading-dev:
+    name: trading-dev
