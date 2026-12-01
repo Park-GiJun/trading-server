@@ -51,7 +51,8 @@ bash deploy/deploy.sh --env-file <env 파일> [대상]
 | `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 9개 전부 |
 | `client/**` | `console` |
 | `infra/kafka/**` | 토픽 스크립트 |
-| `infra/db/**` | 없음. 마이그레이션은 사람이 적용한다고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
+| `infra/db/**` | 없음. 마이그레이션은 `infra/db/migrate.sh` 로 따로 적용하라고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
+| `dev`, `.env.dev.example`, `infra/dev/**` | 없음 (로컬 개발 환경) |
 | `deploy/docker-compose.yml` | 정의가 바뀐 서비스 (compose 가 판단) |
 | `deploy/**` 나머지, `Jenkinsfile`, `.gitignore` 등 | 없음 |
 | 그 밖 | 없음. 경고를 남긴다. 필요하면 대상을 직접 골라 다시 배포한다 |

@@ -32,6 +32,19 @@ Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gat
 ./gradlew build
 ```
 
+### 로컬 개발 환경
+
+docker만 있으면 된다. Postgres(DB 5개 + 롤 `trading_app`) · Kafka(단일 브로커)를 띄우고 마이그레이션(Flyway, [ADR-0015](docs/adr/0015-flyway-container-outside-apps.md))과 토픽 생성까지 한 번에 한다.
+
+```
+./dev up       # 처음엔 .env.dev 를 .env.dev.example 에서 만든다. 여러 번 해도 안전하다
+./dev down     # 내린다 (데이터는 남는다)
+./dev reset    # 데이터까지 지우고 다시 up
+./dev migrate  # 새 V*.sql 을 더했을 때 · ./dev topics: TradingTopics 를 고쳤을 때 · ./dev status · ./dev psql <svc>
+```
+
+Postgres는 `127.0.0.1:15432`, Kafka는 `127.0.0.1:19092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (IntelliJ EnvFile, 또는 `set -a; . ./.env.dev; set +a; ./gradlew :services:user-service:bootRun`). Windows는 Git Bash에서 실행한다.
+
 띄우는 순서는 `config-server`(19504) · `discovery-server`(19502) → gateway · 서비스다.
 
 | env | 누가 쓰나 | 내용 |
@@ -58,4 +71,4 @@ Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gat
 | `docs/design/` | 기능 설계. F001은 핵심 루프(경계 · 데이터 · 이벤트 계약 · 불변식) |
 | `docs/adr/` | 되돌리기 어려운 결정 |
 | `docs/plan/` | 마일스톤 계획과 진행 상황 |
-| `infra/db/README.md` | DB · 롤 생성과 마이그레이션 적용 순서 |
+| `infra/db/README.md` | DB · 롤 생성과 마이그레이션 적용 (Flyway, 홈서버 baseline) |

@@ -28,3 +28,6 @@ Thumbs.db
 # 배포 (deploy/deploy.sh)
 deploy/jars/
 /DEPLOYED_COMMIT
+
+# 로컬 개발 env (./dev, .env.dev.example)
+.env.dev

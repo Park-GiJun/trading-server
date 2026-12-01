@@ -85,7 +85,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 - Exposed 트랜잭션 재시도는 **1회로 고정**한다.
 - 기동 시 DB 메타데이터를 미리 읽는다. DB가 없으면 부팅이 실패하는 것이 정상이다.
 - Exposed가 요구하는 코루틴 버전이 Boot BOM보다 높다. 루트 빌드에서 `kotlin-coroutines.version`을 덮어쓴다. 어긋나면 첫 쿼리에서 `NoSuchMethodError`.
-- **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 사람이 적용한다. JDBC 드라이버를 넣지 않는다 (`r2dbc-postgresql`만).
+- **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 앱 바깥의 Flyway 컨테이너가 `infra/db/migrate.sh`로 `trading_app` 롤로 적용한다 (ADR-0015). 로컬은 `./dev up`, 홈서버는 사람이 실행한다. JDBC 드라이버 · 마이그레이션 라이브러리를 서비스에 넣지 않는다 (`r2dbc-postgresql`만).
 - 표 정의 · 쿼리는 **진짜 PostgreSQL로 테스트한다** (embedded-postgres). 표를 만들면 왕복 테스트 `<Agg>TableTest`를 쓴다.
 - 제약 위반은 메시지를 파싱하지 않고 `ConstraintViolations.nameOf(e)`로 제약 이름을 꺼내 판별한다.
 - enum은 `VARCHAR` + `enumerationByName`. PostgreSQL enum 타입은 쓰지 않는다.
@@ -111,6 +111,14 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 
 무언가를 넣고 싶어지면 **"두 서비스 사이의 약속인가, 한 서비스의 사정인가"** 를 먼저 따진다.
 
+### M1 동안 libs와 인프라는 동결한다
+
+M1(`docs/plan/M1-core-loop.md`)은 거래 흐름 순서대로 서비스 코드를 쓰는 데만 쓴다. 공유 모듈 · 인프라를 고치느라 멈추지 않는다.
+
+- **`libs/contracts`는 동결이다.** M1 이벤트 10개(`TradingTopics`의 토픽 전부)는 이미 있다. 기존 페이로드에 **필드를 보완하는 것만** 허용한다(필드 추가 규칙 그대로). 새 이벤트 · 새 토픽은 M2에서 더한다.
+- **`libs/shared`에는 "세 번째로 필요할 때" 올린다.** 처음엔 그 서비스 안(`shared/` 패키지나 어댑터)에 둔다. 다른 서비스 두 곳에서 같은 것이 또 필요해졌을 때만 `libs/shared`로 옮긴다. 두 번째까지는 복사를 허용한다.
+- **M1이 끝날 때까지 인프라 작업은 하지 않는다.** 지표 · 관측 · 배포 개선, 새 dev 도구가 여기에 든다. 막히면 우회하고 M1 뒤 목록에 적는다. 깨진 것을 고치는 일만 예외다.
+
 ### 예외: HTTP status는 카테고리가 정한다
 
 - 서비스 예외는 `libs/kernel`의 sealed `DomainException` 카테고리(`Validation` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `Unprocessable` 422, `Unavailable` 503 …) 중 하나를 상속한다. `RuntimeException`을 직접 상속하지 않는다.
@@ -126,7 +134,8 @@ trading-server/
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
 ├─ client/                    클라이언트 (KMP, 독립 Gradle 빌드, ADR-0008 · ADR-0009): contract · core · demo(더미 거래소) · web(콘솔, Compose HTML)
-├─ infra/                     init-databases.sql · db/<svc>/V*.sql · kafka/create-topics.sh
+├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0015) · kafka/create-topics.sh · kafka/topics.txt(생성) · dev/compose.yml(로컬)
+├─ dev                        로컬 개발 인프라 진입점 (`./dev up` · `down` · `reset`). env 예시는 `.env.dev.example`
 ├─ deploy/                    deploy.sh(배포 진입점, ADR-0013) · docker-compose.yml · nginx/sub.gijun.net.conf · .env.example (실제 .env는 미추적)
 └─ docs/                      설계 정본
 ```
@@ -191,7 +200,7 @@ services/<svc>/   com.gijun.trading.<svc>/
 
 - 공유 인프라: `infra-postgres`(pg16, 5432), `infra-redis`(redis 8, requirepass), `infra-kafka`(4.4.0 단일 브로커). 네트워크는 `infra-net`(external) + `trading-net`.
 - Postgres에는 `postgres` 롤이 없다. DB · 롤 생성은 admin superuser로 하고, **앱은 전용 롤 `trading_app`으로만 접속한다.**
-- **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 자동 생성에 기대지 않는다. 앱은 기동 때 파티션 수를 검증한다. **파티션 수는 나중에 늘리지 않는다** (키→파티션 매핑이 바뀌어 순서가 깨진다). RF는 1.
+- **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 자동 생성에 기대지 않는다. 토픽 · 파티션 수의 정본은 `TradingTopics.PARTITIONS` 하나다. 스크립트는 거기서 만든 `infra/kafka/topics.txt`(DLT 포함)를 읽는다. `TradingTopics`를 고치면 `./gradlew :libs:contracts:generateTopics`로 다시 만들고, 어긋나면 `TopicsFileTest`가 빌드를 실패시킨다. 앱은 기동 때 파티션 수를 검증한다. **파티션 수는 나중에 늘리지 않는다** (키→파티션 매핑이 바뀌어 순서가 깨진다). RF는 1.
 - **관측 인프라(Grafana · Loki · Tempo · Alloy)는 lab-server가 소유한다.** 이 저장소는 띄우지 않는다. 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`), 지표는 `/actuator/prometheus`를 lab-server가 `lab-otlp` 망에서 긁어 간다 (ADR-0014). 지표 이름을 바꾸면 lab-server 대시보드가 깨진다. 관측이 죽어도 거래는 멈추지 않는다.
 - 호스트 IP · 계정명 · 시크릿 · API 키 · webhook URL을 저장소에 커밋하지 않는다 (`.env` / `deploy/.env`, 미추적). fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다.
 - **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `ACCOUNT_DB`, `ORDER_DB`, `ENGINE_DB`, `STOCK_DB`). 하나로 합치면 조인하고 싶어지고 경계가 무너진다.

@@ -97,9 +97,9 @@ classify() {
             if [[ "$f" != */* ]]; then build_all_backend; else UNMAPPED+=("$f"); fi
             ;;
         infra/kafka/*) TOPICS=1 ;;
-        infra/db/*) NOTICES+=("마이그레이션이 바뀌었다 ($f). 스키마는 사람이 적용한다 (infra/db/README.md).") ;;
+        infra/db/*) NOTICES+=("마이그레이션이 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/db/migrate.sh --env-file <env 파일> --network infra-net migrate (infra/db/README.md).") ;;
         deploy/docker-compose.yml) COMPOSE_CHANGED=1 ;;
-        deploy/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
+        deploy/*|dev|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
         *) UNMAPPED+=("$f") ;;
     esac
 }
