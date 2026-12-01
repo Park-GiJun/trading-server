@@ -64,6 +64,7 @@ check "토픽" "" no "" yes no infra/kafka/create-topics.sh
 check "마이그레이션" "" no "" no no infra/db/account/V9__x.sql
 check "compose" "" no "" no yes deploy/docker-compose.yml
 check "배포 스크립트 · Jenkinsfile" "" no "" no no deploy/deploy.sh Jenkinsfile deploy/nginx/sub.gijun.net.conf
+check "개발 환경" "" no "" no no dev .env.dev.example infra/dev/compose.yml infra/dev/postgres-init.sh
 check "모르는 파일" "" no "" no no some/odd/file.txt
 
 out="$(plan some/odd/file.txt)"
