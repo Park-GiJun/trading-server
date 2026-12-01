@@ -16,7 +16,7 @@
 
 - [x] 1. 도메인 · 표: `OrderModel`(`place` · `holdPlaced` · `reject` …), `OrderEventModel`, `ListingCopyModel`, `OrderTable` · `OrderEventTable` · `ListingCopyTable` + 왕복 테스트
 - [x] 2. 주문 접수 `POST /api/orders` (버전 1): `X-User-Id` · `Idempotency-Key` 헤더, 202 `orderId` · `status`. `orders`(PENDING) · `order_event`(PLACED) · outbox(`order.order.placed.v1`, 키 `userId`)를 한 트랜잭션에 적는다. 같은 (회원, 키)는 본문이 같으면 처음 주문, 다르면 422 `IDEMPOTENCY_KEY_REUSED`. 사본에 `LISTED`가 아닌 종목은 404 `LISTING_NOT_FOUND`. VO로 만들 수 없는 값은 400 `INVALID_ORDER` (PR #27)
-- [ ] 3. 리스너 `stock.listing.listed.v1` → order `listing_copy` upsert(`status = LISTED`) + `processed_event` (한 트랜잭션). 깨진 레코드는 `ContractViolationException` → DLT
+- [x] 3. 리스너 `stock.listing.listed.v1` → order `listing_copy` upsert(`status = LISTED`) + `processed_event` (한 트랜잭션). 깨진 레코드는 `ContractViolationException` → DLT
 
 **account-service**
 
