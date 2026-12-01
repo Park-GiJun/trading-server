@@ -359,7 +359,7 @@ API 버전은 요청 헤더 `X-API-Version`으로 고른다 (ADR-0012). 아래 �
 - `account-service`는 `userId` 파티션(대금 묶기)과 `symbol` 파티션(정산)을 함께 받는다. 같은 계좌 행을 두 리스너가 바꿀 수 있어서, 잔고 변경은 조건부 UPDATE와 CHECK 제약으로 지킨다 (§9-2). 순서가 꼬일 수 없는 이유: 엔진은 `hold.placed` 뒤에 나온 `order.submitted`만 받으므로, 어떤 주문의 체결 · 취소도 그 주문의 대금 묶기보다 늦다.
 - `order.order.submitted`와 `order.cancel.requested`는 토픽이 달라 같은 키여도 순서가 보장되지 않는다. 엔진이 이를 흡수한다 (§8.3).
 - 엔진에서 나오는 `engine.trade.executed`와 `engine.order.cancelled`도 토픽이 달라, 엔진이 체결(seq 10) → 취소(seq 11) 순으로 냈어도 소비자는 취소를 먼저 받을 수 있다. 소비자가 수량으로 흡수한다. `order-service`는 `filled + cancelled = quantity`일 때만 종료하고 (§5.3), `account-service`는 `remaining_quantity`가 0일 때만 `order_hold`를 끝낸다 (§5.2). `stock-service`는 `last_trade_id` · `sequence`로 흡수한다 (§5.5). 토픽을 하나로 합치지 않는 이유는 [ADR-0006](../adr/0006-engine-output-order-absorbed-by-quantity.md).
-- **파티션 수는 늘리지 않는다.** 위 숫자로 `create-topics.sh`에 만든다.
+- **파티션 수는 늘리지 않는다.** 위 숫자는 `TradingTopics.PARTITIONS`가 정본이고, 거기서 만든 `infra/kafka/topics.txt`를 `create-topics.sh`가 읽어 만든다.
 
 필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽. enum 값(`HoldRejectReason` 등)을 더하는 것은 옛 소비자가 읽지 못하므로 하위 호환이 아니다. 값을 더할 때는 소비자를 먼저 배포한다.
 

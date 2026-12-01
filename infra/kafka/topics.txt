@@ -1,0 +1,23 @@
+# libs/contracts 의 TradingTopics 에서 만든 파일이다. 손으로 고치지 않는다.
+# 다시 만들기: ./gradlew :libs:contracts:generateTopics
+# 형식: <토픽> <파티션 수>. 토픽마다 DLT 를 원본과 같은 파티션 수로 둔다. infra/kafka/create-topics.sh 가 읽는다.
+user.user.registered.v1 3
+user.user.registered.v1.DLT 3
+stock.listing.listed.v1 3
+stock.listing.listed.v1.DLT 3
+order.order.placed.v1 6
+order.order.placed.v1.DLT 6
+account.hold.placed.v1 6
+account.hold.placed.v1.DLT 6
+account.hold.rejected.v1 6
+account.hold.rejected.v1.DLT 6
+order.order.submitted.v1 6
+order.order.submitted.v1.DLT 6
+order.cancel.requested.v1 6
+order.cancel.requested.v1.DLT 6
+engine.trade.executed.v1 6
+engine.trade.executed.v1.DLT 6
+engine.order.cancelled.v1 6
+engine.order.cancelled.v1.DLT 6
+engine.book.changed.v1 6
+engine.book.changed.v1.DLT 6
