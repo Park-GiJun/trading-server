@@ -16,5 +16,6 @@
 | [0012](0012-api-version-by-header.md) | API 버전은 요청 헤더 `X-API-Version`으로 받고 경로에 넣지 않는다 | Accepted |
 | [0013](0013-deploy-jars-outside-image-changed-only.md) | jar 는 Gradle 한 번으로 이미지 밖에서 만들고, 배포는 바뀐 것만 고른다 | Accepted |
 | [0014](0014-metrics-prometheus-pull-over-lab-otlp.md) | 앱 지표는 `/actuator/prometheus`로 내고 lab-server가 `lab-otlp` 망에서 긁어 간다 | Accepted |
+| [0015](0015-flyway-container-outside-apps.md) | 마이그레이션은 앱 바깥의 Flyway 컨테이너가 앱 롤로 적용한다 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
