@@ -6,3 +6,7 @@ import com.gijun.trading.order.domain.listingcopy.model.ListingCopyModel
 interface ListingCopyQueryPersistencePort {
     suspend fun findBySymbol(symbol: Symbol): ListingCopyModel?
 }
+
+interface ListingCopyCommandPersistencePort {
+    suspend fun upsert(model: ListingCopyModel)
+}
