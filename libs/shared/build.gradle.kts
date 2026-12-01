@@ -16,6 +16,7 @@ dependencies {
     api(libs.exposed.json)
     api(libs.exposed.java.time)
     api("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-slf4j")
     implementation("io.r2dbc:r2dbc-pool")
     implementation(libs.kotlin.logging)
 
